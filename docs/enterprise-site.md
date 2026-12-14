@@ -31,7 +31,7 @@ Validated against the local production build: all 32 desktop and mobile browser 
 - New routes: `/solutions/government`, `/solutions/hiring`, and `/solutions/student-discounts`. The government video (`3CDvfm9DYjw`) is configured in `config/verticals.ts` and appears below the workflow section using a lazy-loaded YouTube privacy-enhanced embed.
 - The homepage gap section (`app/components/verification-gaps.tsx`) follows `#how` and shows existing checks → Reclaim for missing evidence → the existing decision workflow.
 - `evidence` accepts approved, vertical-specific customer quotes and source links. No approved research or purchase-verification case study was available, so no testimonial section is published. Existing customer assets remain available in `public/customers/` and `config/logos.ts`.
-- Existing pricing values, allocations, rates, and terms are preserved in `app/components/pricing.tsx`.
+- Pricing in `app/components/pricing.tsx` mirrors the Builder plans (Hacker, Growth, Enterprise); update both together.
 - The existing routes and `/identity` redirect remain. Homepage anchors `verify`, `pricing`, `results`, `trust`, `integrate`, and `pilot` remain available.
 - Enterprise styling is scoped under `.enterprise-site` in `app/enterprise.css` and uses the existing brand colors, logo, typography, source logos, and compliance artwork.
 - Social previews: `npm run social:generate`. The generator uses the existing logo and native SVG layout, rendered to PNG with the existing Sharp dependency.

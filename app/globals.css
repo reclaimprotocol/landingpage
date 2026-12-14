@@ -757,7 +757,7 @@ footer { border-top: 1px solid var(--line); padding: 64px 0 28px; }
 /* Pricing */
 .pricing-section { background: var(--bg-2); }
 .pricing-grid {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
   align-items: stretch;
 }
 .price-card {
@@ -873,6 +873,7 @@ footer { border-top: 1px solid var(--line); padding: 64px 0 28px; }
   .snake-video { grid-template-columns: 1fr; }
   .snake-video-thumb { height: 180px; }
   .pricing-grid { grid-template-columns: 1fr 1fr; }
+  .price-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .economics-grid, .case-study-grid { grid-template-columns: 1fr; }
   .case-study-card { min-height: 0; }
   .displacement-math { grid-template-columns: 1fr; }
