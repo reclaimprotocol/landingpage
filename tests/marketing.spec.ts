@@ -193,3 +193,8 @@ test('booking context and page content work without JavaScript', async ({ browse
   await expect(page.getByRole('link', { name: 'Test one purchase-verification flow' }).first()).toHaveAttribute('href', /vertical=promotions&utm_content=promotions/);
   await context.close();
 });
+
+test('enterprise pricing emails support without campaign params', async ({ page }) => {
+  await page.goto('/?utm_source=outreach&utm_campaign=q4#pricing');
+  await expect(page.locator('#pricing').getByRole('link', { name: 'Email us →' })).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org');
+});
