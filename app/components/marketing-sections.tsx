@@ -7,15 +7,21 @@ import { YCBadge } from './site-shell';
 
 // Verbatim API calls from the current NodeJS usage guide, checked 2026-10-13.
 // This is a server-side excerpt. The full guide covers callbacks and proof verification.
-const sdkExample = `import { ReclaimProofRequest } from '@reclaimprotocol/js-sdk';
-
-const reclaimProofRequest = await ReclaimProofRequest.init(
-    process.env.RECLAIMPROTOCOL_APP_ID,
-    process.env.RECLAIMPROTOCOL_APP_SECRET,
-    'ff4d7afe-4b78-4795-9429-d20df2deaad7' // Example. Replace with provider ID
-)
-
-const exportedProofRequestJsonString = reclaimProofRequest.toJsonString();`;
+const sdkExample = `curl -sS -X POST https://build.reclaimprotocol.org/verifications/ai-sessions \\
+  -H "Authorization: Bearer $RECLAIM_ORG_SECRET" \\
+  -H 'Content-Type: application/json' \\
+  -d @- <<'JSON' | jq
+{
+  "prompt": "Verify user's username from GitHub's profile page.",
+  "dataPoints": [
+    {
+      "name": "githubUsername",
+      "description": "The username shown on the user's GitHub profile page"
+    }
+  ],
+  "isEmailVerificationAllowed": false
+}
+JSON`;
 
 export function Integration({ vertical = 'general' }: { vertical?: Vertical }) {
   return <section className="section-pad" id="integrate"><div className="wrap integration-grid">
@@ -23,8 +29,8 @@ export function Integration({ vertical = 'general' }: { vertical?: Vertical }) {
       <ul className="integration-points"><li><Icon name="check" size={18} /> Choose a source and the information to retrieve.</li><li><Icon name="check" size={18} /> Let your user authorize the connection.</li><li><Icon name="check" size={18} /> Verify returned proofs on your backend and apply your rules.</li></ul>
       <div className="hero-actions"><TrackedLink href={siteConfig.builderUrl} vertical={vertical} placement="workflow" className="btn btn-primary">Start building <Icon name="arrow" size={17} /></TrackedLink></div>
     </div>
-    <div className="sdk-card"><div className="sdk-header"><span className="mono">CREATE A VERIFICATION REQUEST</span><span>Node.js · server</span></div><pre tabIndex={0} aria-label="Node.js SDK example"><code>{sdkExample}</code></pre><div className="sdk-footer"><p>Use your application credentials on the server. Replace the sample provider ID with your configured source.</p><a href={siteConfig.sdkGuideUrl}>View the complete integration guide ↗</a></div></div>
-    <div className="agent-strip"><span className="agent-icon"><Icon name="code" size={25} /></span><div><h3>Building for AI agents?</h3><p>Use Reclaim when a workflow needs source evidence with a user’s authorization. Connect your agent to Builder over MCP to import providers and set up the integration.</p></div><a href={siteConfig.builderUrl} className="text-link">Open Builder <Icon name="arrow" size={17} /></a></div>
+    <div className="sdk-card"><div className="sdk-header"><span className="mono">CREATE A VERIFICATION REQUEST</span><span>curl · server</span></div><pre tabIndex={0} aria-label="curl example: start an AI verification session"><code>{sdkExample}</code></pre><div className="sdk-footer"><p>Describe the claim and the data points to return. Here, <code>githubUsername</code> comes from the user’s GitHub profile page. Run it on your server with your org secret, then send the returned <code>verificationUrl</code> to your user.</p><a href={siteConfig.builderUrl}>Get your org secret in Builder ↗</a></div></div>
+    <div className="agent-strip"><span className="agent-icon"><Icon name="code" size={25} /></span><div><h3>Building for AI agents?</h3><p>Use Reclaim when a workflow needs source evidence with a user’s authorization. Connect your agent to Builder over MCP to import providers and set up the integration.</p></div><a href={siteConfig.agentInstallUrl} className="text-link">Agent instructions <Icon name="arrow" size={17} /></a></div>
   </div></section>;
 }
 
