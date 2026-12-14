@@ -7,25 +7,24 @@ export default function Pricing() {
       price: 'Free',
       cadence: 'No credit card needed',
       bestFor: 'Best for trying out',
-      details: ['25 included verifications per month', 'Up to 100 zkFetches', 'Use AI tools for integration'],
+      details: [
+        '25 verifications and 100 zkFetches free each month',
+        'Then $2.00 each, from prepaid credits',
+        'Use AI tools for integration',
+      ],
       cta: 'Start free →',
       href: 'https://docs.reclaimprotocol.org',
     },
     {
-      name: 'Solopreneur',
-      price: '$2,000/m',
-      cadence: '2,000 included verifications',
-      bestFor: 'Best for pilots and PoCs',
-      details: ['$1.00 effective rate at full included usage', '20,000 zkFetches included', 'Email support'],
-      cta: 'Integrate now →',
-      href: 'https://docs.reclaimprotocol.org',
-    },
-    {
-      name: 'Startup',
-      price: '$5,000/m',
-      cadence: '10,000 verifications / month',
-      bestFor: 'Best for projects getting traction',
-      details: ['$0.50 effective rate at full included usage', '100,000 zkFetches included', 'Dedicated shared Slack channel'],
+      name: 'Growth',
+      price: '$0.20',
+      cadence: 'Per verification · pay as you go',
+      bestFor: 'Best for products in production',
+      details: [
+        '250 verifications and 1,000 zkFetches free each month',
+        '$0.04 per zkFetch call after that',
+        'No base fee, billed monthly for what you use',
+      ],
       cta: 'Integrate now →',
       href: 'https://docs.reclaimprotocol.org',
       featured: true,
@@ -33,9 +32,17 @@ export default function Pricing() {
     {
       name: 'Enterprise',
       price: 'Talk to us',
-      cadence: '100,000 verifications per month',
+      cadence: '100,000 verifications free each month',
       bestFor: 'Best for full scale products',
-      details: ['$0.10 effective rate at full included usage', '1M zkFetches included', '24-hour SLA, 7 days a week', 'Other custom requests'],
+      details: [
+        '1M zkFetches free each month',
+        'Then $0.10 per verification and $0.03 per zkFetch',
+        'Custom volume pricing',
+        'Brand theming',
+        'Advanced verifications',
+        'Dedicated support channel, 24-hour SLA',
+        'Invoice billing and custom terms',
+      ],
       cta: 'Speak to founder →',
       href: 'https://calendly.com/madhavanmalolan/call',
     },
@@ -50,7 +57,7 @@ export default function Pricing() {
             <h2 style={{ marginTop: '12px' }}>Start with a test. Build from there.</h2>
           </div>
           <p className="right">
-            Existing plans for your first verification, a pilot, and a production deployment.
+            Free to try, pay as you go in production, and custom terms at scale.
           </p>
         </div>
         <div className="pricing-grid">
