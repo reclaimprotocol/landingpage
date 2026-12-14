@@ -33,6 +33,8 @@ function campaign(): Campaign {
 }
 
 export function attributedHref(href: string, vertical: Vertical, booking = false, attribution: Campaign = {}): string {
+  // mailto: and other non-web links take no attribution: params would land in the email.
+  if (!/^(https?:|\/)/.test(href)) return href;
   const url = new URL(href, 'https://reclaimprotocol.org');
   for (const [key, value] of Object.entries(attribution)) url.searchParams.set(key, value);
   if (vertical !== 'general') url.searchParams.set('vertical', vertical);

@@ -44,7 +44,7 @@ export default function Pricing() {
         'Invoice billing and custom terms',
       ],
       cta: 'Speak to founder →',
-      href: 'https://calendly.com/madhavanmalolan/call',
+      href: 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org',
     },
   ];
 
@@ -71,7 +71,7 @@ export default function Pricing() {
               <ul className="price-details">
                 {plan.details.map((detail) => <li key={detail}>{detail}</li>)}
               </ul>
-              <TrackedLink className={`btn ${plan.featured ? 'btn-primary' : 'btn-ghost'}`} href={plan.href} placement="pricing" action={plan.name === 'Enterprise' ? 'booking' : 'navigate'}>{plan.cta}</TrackedLink>
+              <TrackedLink className={`btn ${plan.featured ? 'btn-primary' : 'btn-ghost'}`} href={plan.href} placement="pricing">{plan.cta}</TrackedLink>
             </article>
           ))}
         </div>
