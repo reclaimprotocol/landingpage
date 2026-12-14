@@ -1,3 +1,4 @@
+import { siteConfig } from '@/config/site';
 import Link from 'next/link';
 import type { Metadata } from "next";
 import { privacyHtml } from "./content";
@@ -79,7 +80,7 @@ function Footer() {
               <li><a href="https://trust.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Trust center</a></li>
               <li><a href="mailto:admin@reclaimprotocol.org?subject=Compliance%20certificates">SOC 2 · ISO · GDPR</a></li>
               <li><Link href="/#trust">Security audits</Link></li>
-              <li><a href="https://calendly.com/madhavanmalolan/call" target="_blank" rel="noopener noreferrer">Talk to founder</a></li>
+              <li><a href={siteConfig.bookingUrl}>Talk to founder</a></li>
             </ul>
           </div>
         </div>

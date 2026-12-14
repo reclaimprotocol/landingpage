@@ -2,7 +2,8 @@ export const siteConfig = {
   demoUrl: 'https://letters.reclaimprotocol.org',
   trustUrl: 'https://trust.reclaimprotocol.org',
   sdkGuideUrl: 'https://docs.reclaimprotocol.org/manual/js-sdk/usage',
-  bookingUrl: 'https://calendly.com/madhavanmalolan/call',
+  // Emails support, cc Harsha; every "talk to us" CTA uses it.
+  bookingUrl: 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org',
   recruitersSignupUrl: 'https://forms.gle/EjBZpPz5v6fKBFKU6',
   docsUrl: 'https://docs.reclaimprotocol.org',
   blogUrl: 'https://blog.reclaimprotocol.org',
