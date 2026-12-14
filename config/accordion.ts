@@ -1,3 +1,5 @@
+import { siteConfig } from './site';
+
 export interface AccordionItem {
   title: string;
   image: string;
@@ -14,7 +16,7 @@ export const accordionItems: AccordionItem[] = [
       'Conversion went from 7% (Document verification) to 44% (Reclaim Protocol)',
       'Available in all countries including Bangladesh, Indonesia, India',
     ],
-    learnMoreUrl: 'https://calendly.com/madhavanmalolan/call',
+    learnMoreUrl: siteConfig.bookingUrl,
   },
   {
     title: 'Europe\'s top Airlines verifies status instantly for a status-match',

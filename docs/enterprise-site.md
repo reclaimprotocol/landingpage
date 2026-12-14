@@ -46,7 +46,7 @@ Events are sent to `window.reclaimAnalytics.track(event, properties)` when insta
 | --- | --- |
 | `cta_click` | A tracked CTA or vertical-selection link is clicked |
 | `demo_handoff` | Navigation to the live letters demo |
-| `booking_handoff` | Navigation to Calendly |
+| `booking_handoff` | A contact CTA is clicked (opens an email to support, cc Harsha) |
 | `illustration_started` | Leaving the request stage of the local sample |
 | `illustration_completed` | Opening the local illustrative result |
 
@@ -54,7 +54,7 @@ Properties are restricted to `page`, `vertical`, `placement`, and validated `utm
 
 Government, hiring, and student-discount landing pages record their own page identity and carry their vertical context through booking links. Browser accessibility checks audit the page, excluding the third-party YouTube player; the embed’s title and destination are checked separately.
 
-Promotions links always carry `vertical=promotions`. Calendly links additionally carry `utm_content=promotions`, or append `.promotions` to an existing campaign content token, so the vertical appears in Calendly's supported UTM field. This context exists in server-rendered links even without JavaScript; incoming campaign preservation requires JavaScript. Booking clicks are not counted as confirmed bookings.
+Promotions links always carry `vertical=promotions`. Contact links are `mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org` (`siteConfig.bookingUrl`) and carry no attribution parameters; the `booking_handoff` event keeps the campaign. This context exists in server-rendered links even without JavaScript; incoming campaign preservation requires JavaScript. Booking clicks are not counted as confirmed bookings.
 
 The external demo has no documented cross-origin lifecycle callback to this site. Its API requires private task credentials for status polling. Therefore, this landing page only measures the handoff, not live demo starts or completions. No private demo credentials are created, forwarded, or recorded. Instrument actual starts/completions in the demo application before reporting those conversion metrics. No contact form is added; conversion uses the requested demo and booking destinations.
 
@@ -69,7 +69,7 @@ The external demo has no documented cross-origin lifecycle callback to this site
 | Website coverage | Shopify and retailer records are illustrative candidate workflows. No universal-coverage claim or new supported-source directory is published. Confirm each pilot's required source and fields. |
 | Trust | The [Trust Center](https://trust.reclaimprotocol.org/section/compliance) lists SOC 2 Type II, ISO 27001, and GDPR readiness. [Y Combinator](https://www.ycombinator.com/companies/reclaim-protocol) lists Reclaim. “NIST 500” was not substantiated and is not published; clarify the intended standard and supporting evidence. |
 | Customer evidence | Existing logos are not treated as endorsements of these new verticals. Add approved vertical-specific references through `evidence`. |
-| Booking | Calendly returned HTTP 200 with promotions attribution parameters. No appointment was submitted. |
+| Booking | Replaced the Calendly link with an email to support, cc Harsha (December 2026). |
 | Status match | The requested domain returned HTTP 200 after redirecting to its admin login. |
 | Hiring BGV | `https://smartverify.in` timed out during validation and was inaccessible through a second fetch mechanism. The user-specified destination is preserved; confirm its availability. |
 
