@@ -191,3 +191,9 @@ test('enterprise pricing emails support without campaign params', async ({ page 
   await page.goto('/?utm_source=outreach&utm_campaign=q4#pricing');
   await expect(page.locator('#pricing').getByRole('link', { name: 'Speak to founder →' })).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
 });
+
+test('Integrate now opens Builder', async ({ page }) => {
+  await page.goto('/#pricing');
+  const href = await page.locator('#pricing').getByRole('link', { name: 'Integrate now →' }).getAttribute('href');
+  expect(new URL(href!).hostname).toBe('build.reclaimprotocol.org');
+});
