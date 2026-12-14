@@ -196,5 +196,5 @@ test('booking context and page content work without JavaScript', async ({ browse
 
 test('enterprise pricing emails support without campaign params', async ({ page }) => {
   await page.goto('/?utm_source=outreach&utm_campaign=q4#pricing');
-  await expect(page.locator('#pricing').getByRole('link', { name: 'Email us →' })).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org');
+  await expect(page.locator('#pricing').getByRole('link', { name: 'Speak to founder →' })).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
 });

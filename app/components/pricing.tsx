@@ -43,8 +43,8 @@ export default function Pricing() {
         'Dedicated support channel, 24-hour SLA',
         'Invoice billing and custom terms',
       ],
-      cta: 'Email us →',
-      href: 'mailto:support@reclaimprotocol.org',
+      cta: 'Speak to founder →',
+      href: 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org',
     },
   ];
 
