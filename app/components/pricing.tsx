@@ -14,7 +14,7 @@ export default function Pricing() {
         'Use AI tools for integration',
       ],
       cta: 'Start free →',
-      href: 'https://docs.reclaimprotocol.org',
+      href: 'https://build.reclaimprotocol.org',
     },
     {
       name: 'Growth',
