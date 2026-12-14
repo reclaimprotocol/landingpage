@@ -197,3 +197,23 @@ test('Integrate now opens Builder', async ({ page }) => {
   const href = await page.locator('#pricing').getByRole('link', { name: 'Integrate now →' }).getAttribute('href');
   expect(new URL(href!).hostname).toBe('build.reclaimprotocol.org');
 });
+
+test.describe('mobile menu', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('closes after a link is tapped, on Escape, and on a tap outside', async ({ page }) => {
+    await page.goto('/');
+    const menu = page.locator('details.mobile-menu');
+    await menu.locator('summary').click();
+    await expect(menu).toHaveAttribute('open', '');
+    await expect(menu.getByRole('link', { name: 'Blog' })).toHaveAttribute('href', 'https://blog.reclaimprotocol.org');
+    await menu.getByRole('link', { name: 'Pricing' }).click();
+    await expect(menu).not.toHaveAttribute('open', '');
+    await menu.locator('summary').click();
+    await page.keyboard.press('Escape');
+    await expect(menu).not.toHaveAttribute('open', '');
+    await menu.locator('summary').click();
+    await page.mouse.click(200, 600);
+    await expect(menu).not.toHaveAttribute('open', '');
+  });
+});

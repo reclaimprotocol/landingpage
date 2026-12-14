@@ -77,7 +77,7 @@ function Nav() {
         </nav>
         <div className="nav-cta">
           <a href={siteConfig.bookingUrl} className="btn btn-sm btn-ghost">Talk to founder</a>
-          <a href="https://docs.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-primary">Start free →</a>
+          <a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-primary">Start free →</a>
         </div>
       </div>
     </header>
@@ -114,7 +114,7 @@ function Hero() {
             The Work Number, Argyle, Truv, and MeasureOne cannot match both Reclaim&apos;s reach across 90+ countries and its published $0.10 Enterprise rate. Stop paying yesterday&apos;s prices for a single-country solution.
           </p>
           <div className="hero-actions">
-            <a href="https://docs.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-primary">Start free →</a>
+            <a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-primary">Start free →</a>
             <a href={siteConfig.bookingUrl} className="btn btn-ghost">Talk to founder →</a>
           </div>
           <div className="hero-meta">
@@ -357,7 +357,7 @@ function FinalCTA() {
             </div>
           </div>
           <div className="cta-side">
-            <a href="https://docs.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-white">Start free →</a>
+            <a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-white">Start free →</a>
             <a href={siteConfig.bookingUrl} className="btn btn-outline-w">Talk to founder →</a>
             <a href="mailto:support@reclaimprotocol.org?subject=Employment%20verification%20pilot" className="cta-side-link mono">support@reclaimprotocol.org ↗</a>
           </div>
@@ -402,7 +402,7 @@ function Footer() {
             <h5>Developers</h5>
             <ul>
               <li><a href="https://docs.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Documentation</a></li>
-              <li><a href="https://dev.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Get API keys</a></li>
+              <li><a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Get API keys</a></li>
               <li><a href="https://github.com/reclaimprotocol" target="_blank" rel="noopener noreferrer">Open source</a></li>
               <li><a href="https://blog.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Blog</a></li>
             </ul>

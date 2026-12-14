@@ -19,7 +19,7 @@ function Nav() {
           <a href="https://drive.google.com/file/d/1Tok4J6mv7PwRCbwxVNhv4alS82sQJI4E/view" target="_blank" rel="noopener noreferrer">Whitepaper</a>
         </nav>
         <div className="nav-cta">
-          <a href="https://docs.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-primary">Start free →</a>
+          <a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-primary">Start free →</a>
         </div>
       </div>
     </header>
@@ -308,7 +308,7 @@ function Footer() {
             <h5>Developers</h5>
             <ul>
               <li><a href="https://docs.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Documentation</a></li>
-              <li><a href="https://dev.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Get API keys</a></li>
+              <li><a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Get API keys</a></li>
               <li><a href="https://github.com/reclaimprotocol" target="_blank" rel="noopener noreferrer">Open source</a></li>
               <li><a href="https://blog.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Blog</a></li>
             </ul>
