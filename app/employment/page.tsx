@@ -1,3 +1,4 @@
+import { siteConfig } from '@/config/site';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -75,7 +76,7 @@ function Nav() {
           <a href="https://drive.google.com/file/d/1Tok4J6mv7PwRCbwxVNhv4alS82sQJI4E/view" target="_blank" rel="noopener noreferrer">Whitepaper</a>
         </nav>
         <div className="nav-cta">
-          <a href="https://calendly.com/madhavanmalolan/call" target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-ghost">Talk to founder</a>
+          <a href={siteConfig.bookingUrl} className="btn btn-sm btn-ghost">Talk to founder</a>
           <a href="https://docs.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-primary">Start free →</a>
         </div>
       </div>
@@ -114,7 +115,7 @@ function Hero() {
           </p>
           <div className="hero-actions">
             <a href="https://docs.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-primary">Start free →</a>
-            <a href="https://calendly.com/madhavanmalolan/call" target="_blank" rel="noopener noreferrer" className="btn btn-ghost">Talk to founder →</a>
+            <a href={siteConfig.bookingUrl} className="btn btn-ghost">Talk to founder →</a>
           </div>
           <div className="hero-meta">
             <span><b>90+</b> countries</span>
@@ -357,7 +358,7 @@ function FinalCTA() {
           </div>
           <div className="cta-side">
             <a href="https://docs.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-white">Start free →</a>
-            <a href="https://calendly.com/madhavanmalolan/call" target="_blank" rel="noopener noreferrer" className="btn btn-outline-w">Talk to founder →</a>
+            <a href={siteConfig.bookingUrl} className="btn btn-outline-w">Talk to founder →</a>
             <a href="mailto:support@reclaimprotocol.org?subject=Employment%20verification%20pilot" className="cta-side-link mono">support@reclaimprotocol.org ↗</a>
           </div>
         </div>
@@ -412,7 +413,7 @@ function Footer() {
               <li><a href="https://trust.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Trust center</a></li>
               <li><a href="mailto:admin@reclaimprotocol.org?subject=Compliance%20certificates">SOC 2 · ISO · GDPR</a></li>
               <li><Link href="/#trust">Security audits</Link></li>
-              <li><a href="https://calendly.com/madhavanmalolan/call" target="_blank" rel="noopener noreferrer">Talk to founder</a></li>
+              <li><a href={siteConfig.bookingUrl}>Talk to founder</a></li>
             </ul>
           </div>
         </div>

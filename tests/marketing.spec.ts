@@ -83,14 +83,10 @@ test('promotions campaign survives navigation and booking without private query 
   await page.getByRole('contentinfo').getByRole('link', { name: 'Promotions', exact: true }).click();
   await expect(page).toHaveURL(/\/solutions\/promotions\?.*utm_campaign=retail-Q4/);
   const cta = page.getByRole('link', { name: 'Test one purchase-verification flow' }).first();
-  await expect(cta).toHaveAttribute('href', /utm_content=variant-a.promotions/);
-  const url = new URL((await cta.getAttribute('href'))!);
-  expect(url.searchParams.get('vertical')).toBe('promotions');
-  expect(url.searchParams.get('utm_source')).toBe('outreach');
-  expect(url.toString()).not.toContain('private');
-  await page.route('https://calendly.com/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Booking handoff test</h1>' }));
+  // Contact links are mailto: and carry no campaign params; the handoff event keeps the campaign.
+  await expect(cta).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
+  await page.evaluate(() => document.addEventListener('click', event => event.preventDefault()));
   await cta.click();
-  await expect(page.getByRole('heading', { name: 'Booking handoff test' })).toBeVisible();
   expect(events.some(event => event.event === 'booking_handoff' && event.vertical === 'promotions' && event.utm_campaign === 'retail-Q4')).toBe(true);
   expect(JSON.stringify(events)).not.toContain('private');
   for (const event of events) expect(Object.keys(event).every(key => ['event', 'page', 'vertical', 'placement', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_id'].includes(key))).toBe(true);
@@ -137,7 +133,7 @@ test('solutions follow the requested order and the gap section follows how it wo
   const destinations = ['/solutions/government', '/solutions/hiring', '/recruiters', '/status-match', '/solutions/student-discounts'];
   const links = page.locator('.use-case-card .text-link');
   for (const [i, path] of destinations.entries()) expect(new URL((await links.nth(i).getAttribute('href'))!, 'https://reclaimprotocol.org').pathname).toBe(path);
-  expect(new URL((await links.last().getAttribute('href'))!).hostname).toBe('calendly.com');
+  expect(await links.last().getAttribute('href')).toBe('mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
 });
 
 test('government video is below the fold and student teaser keeps the partnership unnamed', async ({ page }) => {
@@ -154,19 +150,16 @@ test('government video is below the fold and student teaser keeps the partnershi
   await expect(page.locator('main')).toContainText('Details announcing soon.');
   await expect(page.locator('main img, main iframe, main form')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(/SheerID/i);
-  await expect(page.locator('main').getByRole('link', { name: 'Talk to us' })).toHaveAttribute('href', /vertical=student-discounts&utm_content=student-discounts/);
+  await expect(page.locator('main').getByRole('link', { name: 'Talk to us' })).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
 });
 
-test('new landing pages preserve campaign context and record their own page identity', async ({ page }) => {
+test('new landing pages record their own page identity and campaign on contact', async ({ page }) => {
   await page.addInitScript(() => { window.dataLayer = []; });
   for (const vertical of ['government', 'hiring', 'student-discounts']) {
     await page.goto(`/solutions/${vertical}?utm_source=solutions&utm_campaign=launch&email=private@example.com`);
     const cta = page.locator('main').getByRole('link', { name: 'Talk to us', exact: true }).first();
-    await expect(cta).toHaveAttribute('href', /utm_campaign=launch/);
-    const url = new URL((await cta.getAttribute('href'))!);
-    expect(url.searchParams.get('vertical')).toBe(vertical);
-    expect(url.searchParams.get('utm_campaign')).toBe('launch');
-    expect(url.toString()).not.toContain('private');
+    // The email link carries no params; the handoff event keeps page, vertical and campaign.
+    await expect(cta).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
     await page.evaluate(() => document.addEventListener('click', event => event.preventDefault()));
     await cta.click();
     const events = await page.evaluate(() => window.dataLayer);
@@ -185,12 +178,12 @@ test('preserves existing routes, redirects, and homepage anchors', async ({ page
   for (const id of ['verify', 'pricing', 'results', 'trust', 'integrate', 'pilot']) await expect(page.locator(`#${id}`)).toHaveCount(1);
 });
 
-test('booking context and page content work without JavaScript', async ({ browser, baseURL }) => {
+test('contact link and page content work without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(`${baseURL}/solutions/promotions`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verify the purchase behind the claim.');
-  await expect(page.getByRole('link', { name: 'Test one purchase-verification flow' }).first()).toHaveAttribute('href', /vertical=promotions&utm_content=promotions/);
+  await expect(page.getByRole('link', { name: 'Test one purchase-verification flow' }).first()).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
   await context.close();
 });
 

@@ -708,7 +708,7 @@ export default function Identity() {
               <h4 className="text-white font-bold text-lg mb-4">Company</h4>
               <ul className="footer-links">
                 <li><a href="https://www.ycombinator.com/companies/reclaim-protocol" target="_blank" rel="noopener noreferrer">About</a></li>
-                <li><a href={siteConfig.bookingUrl} target="_blank" rel="noopener noreferrer">Contact</a></li>
+                <li><a href={siteConfig.bookingUrl}>Contact</a></li>
                 <li><a href={siteConfig.careersUrl} target="_blank" rel="noopener noreferrer">Careers</a></li>
               </ul>
             </div>

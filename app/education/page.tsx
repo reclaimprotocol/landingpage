@@ -1,5 +1,6 @@
 'use client';
 
+import { siteConfig } from '@/config/site';
 import Link from 'next/link';
 
 function Nav() {
@@ -55,7 +56,7 @@ function Hero() {
             Live enrollment data from <b style={{ color: 'var(--ink)' }}>29,000+ universities in 190+ countries</b> — pulled directly from the registrar&apos;s own systems, not a country specific central database that refreshes twice a year.
           </p>
           <div className="hero-actions">
-            <a href="https://calendly.com/madhavanmalolan/call" target="_blank" rel="noopener noreferrer" className="btn btn-primary">Talk to founder →</a>
+            <a href={siteConfig.bookingUrl} className="btn btn-primary">Talk to founder →</a>
             <a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-ghost">Integrate now →</a>
           </div>
           <div className="hero-meta">
@@ -255,7 +256,7 @@ function FinalCTA() {
             </div>
           </div>
           <div className="cta-side">
-            <a href="https://calendly.com/madhavanmalolan/call" target="_blank" rel="noopener noreferrer" className="btn btn-white">Talk to founder →</a>
+            <a href={siteConfig.bookingUrl} className="btn btn-white">Talk to founder →</a>
             <a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-outline-w">Integrate now →</a>
             <a href="mailto:admin@reclaimprotocol.org?subject=Pilot%20request" className="cta-side-link mono">admin@reclaimprotocol.org ↗</a>
           </div>
@@ -311,7 +312,7 @@ function Footer() {
               <li><a href="https://trust.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Trust center</a></li>
               <li><a href="mailto:admin@reclaimprotocol.org?subject=Compliance%20certificates">SOC 2 · ISO · GDPR</a></li>
               <li><Link href="/#trust">Security audits</Link></li>
-              <li><a href="https://calendly.com/madhavanmalolan/call" target="_blank" rel="noopener noreferrer">Talk to founder</a></li>
+              <li><a href={siteConfig.bookingUrl}>Talk to founder</a></li>
             </ul>
           </div>
         </div>

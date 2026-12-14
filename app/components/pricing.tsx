@@ -1,3 +1,4 @@
+import { siteConfig } from '@/config/site';
 import TrackedLink from './tracked-link';
 
 export default function Pricing() {
@@ -44,7 +45,7 @@ export default function Pricing() {
         'Invoice billing and custom terms',
       ],
       cta: 'Speak to founder →',
-      href: 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org',
+      href: siteConfig.bookingUrl,
     },
   ];
 
