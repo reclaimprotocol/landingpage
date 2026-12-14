@@ -26,7 +26,7 @@ export default function Pricing() {
         'No base fee, billed monthly for what you use',
       ],
       cta: 'Integrate now →',
-      href: 'https://docs.reclaimprotocol.org',
+      href: 'https://build.reclaimprotocol.org',
       featured: true,
     },
     {
