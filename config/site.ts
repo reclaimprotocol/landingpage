@@ -3,6 +3,8 @@ export const siteConfig = {
   demoUrl: 'https://letters.reclaimprotocol.org',
   // Builder is where developers start: API keys, providers, integration, MCP.
   builderUrl: 'https://build.reclaimprotocol.org',
+  // Installs the Reclaim MCP server in a coding agent; every agent-instructions link uses it.
+  agentInstallUrl: 'https://build.reclaimprotocol.org/docs/agent-installation.md',
   trustUrl: 'https://trust.reclaimprotocol.org',
   // Emails support, cc Harsha; every "talk to us" CTA uses it.
   bookingUrl: 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org',
