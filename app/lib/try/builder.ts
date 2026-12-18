@@ -39,8 +39,10 @@ function problemMessage(body: unknown): string {
 
 // ─── Result listener ─────────────────────────────────────────────
 // Builder clears a signed result once a webhook delivers it, and this site keeps no
-// database. A pull subscription keeps each result in Builder until it is read (at most
-// 7 days), and GET /verifications/sessions/{id}/result returns it. The subscription is a
+// database. A pull delivery keeps its result in Builder until it is acknowledged
+// (POST /verifications/callback-events/acknowledge, which this site never calls) or for
+// 7 days. GET /verifications/sessions/{id}/result only reads it, so the status and report
+// routes can each read the same result as often as they need. The subscription is a
 // 90-second lease that only receives results while it is live, so it is renewed before
 // every new session and while a visitor's browser polls for the outcome.
 const RESULT_EVENTS = ['verification_success', 'verification_rejected', 'verification_error', 'verification_cancelled', 'session_expired'];

@@ -97,7 +97,7 @@ Nothing has been deployed to production.
 
 All but `verify-pdf` require `Authorization: Bearer <token>`, an HMAC of the session ID.
 
-**Results without a database.** Builder clears a signed result once a webhook delivers it, and this site has no store. The routes therefore use the org's single **pull** callback subscription: Builder keeps each result until it's read, for up to 7 days. The pull subscription is a 90-second lease, so it's renewed before each new session and while a browser polls. A session that ends while nobody is polling can miss its result. Don't use the same org for `proxy_callback_events` or another pull listener.
+**Results without a database.** Builder clears a signed result once a webhook delivers it, and this site has no store. The routes therefore use the org's single **pull** callback subscription: Builder keeps each result until it's acknowledged, which this site never does, or for 7 days. Reading it (`GET /verifications/sessions/{id}/result`) doesn't clear it, so the status and report routes read the same result. The pull subscription is a 90-second lease, so it's renewed before each new session and while a browser polls. A session that ends while nobody is polling can miss its result. Don't use the same org for `proxy_callback_events` or another pull listener.
 
 **Verification.** Results are checked with `@reclaimprotocol/client` (`results.receive`) against Builder's JWKS, the session binding, and every proof. Only values from verified proofs are shown or printed.
 

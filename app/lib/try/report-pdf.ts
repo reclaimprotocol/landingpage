@@ -1,5 +1,6 @@
 // Server only. Renders the verified reference letter (adapted from the letters app) and
 // reads the signed result back out of an uploaded letter.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -253,6 +254,7 @@ export async function renderReportPdf(result: VerifiedResult, options: { request
  *  (a font) decodes to about 250 KB, and the signed result to a few KB. */
 const MAX_UPLOAD_STREAMS = 64;
 const MAX_DECODED_STREAM_BYTES = 4 * 1024 * 1024;
+const MAX_DECODED_UPLOAD_BYTES = 16 * 1024 * 1024;
 const MAX_RESULT_BYTES = 1024 * 1024;
 
 /** An uploaded PDF that would take more decoding than a letter ever needs. */
@@ -264,17 +266,34 @@ export class PdfTooComplexError extends Error {
 
 let decodeCapped = false;
 
+/** What one upload has left to decode, and how far each of its streams has grown. */
+const uploadDecodeBudget = new AsyncLocalStorage<{ left: number; grown: WeakMap<object, number>; exceeded: boolean }>();
+
 /** pdf-lib inflates object, xref and attachment streams in full, so a small upload can
  *  expand to gigabytes. Every decoder grows its buffer through DecodeStream.ensureBuffer,
- *  so capping that bounds them all. Rendering a letter never decodes a stream. */
+ *  so wrapping that bounds them all: within an upload, each stream may reach 4 MB and all
+ *  of them together 16 MB. Outside an upload (rendering a letter) nothing is limited. */
 function capDecodedStreams() {
   if (decodeCapped) return;
   let proto: { ensureBuffer?: (requested: number) => Uint8Array } | null = Object.getPrototypeOf(decodePDFRawStream(PDFContext.create().flateStream(new Uint8Array(0))));
   while (proto && !Object.prototype.hasOwnProperty.call(proto, 'ensureBuffer')) proto = Object.getPrototypeOf(proto);
   const ensureBuffer = proto?.ensureBuffer;
   if (!proto || !ensureBuffer) throw new Error('pdf-lib no longer exposes DecodeStream.ensureBuffer; update the decode cap.');
-  proto.ensureBuffer = function (this: unknown, requested: number) {
-    if (requested > MAX_DECODED_STREAM_BYTES) throw new PdfTooComplexError();
+  proto.ensureBuffer = function (this: object, requested: number) {
+    const budget = uploadDecodeBudget.getStore();
+    if (budget) {
+      const grown = budget.grown.get(this) ?? 0;
+      if (requested > grown) {
+        budget.left -= requested - grown;
+        budget.grown.set(this, requested);
+      }
+      // pdf-lib catches errors while parsing objects and moves on, so the flag is what
+      // rejects the upload; the throw only stops this stream from growing further.
+      if (requested > MAX_DECODED_STREAM_BYTES || budget.left < 0) {
+        budget.exceeded = true;
+        throw new PdfTooComplexError();
+      }
+    }
     return ensureBuffer.call(this, requested);
   };
   decodeCapped = true;
@@ -283,9 +302,19 @@ function capDecodedStreams() {
 /** Reads the signed result attached to an uploaded letter, or null when there is none.
  *  Throws PdfTooComplexError when the PDF needs more decoding than a letter does. */
 export async function readEmbeddedResult(bytes: Uint8Array): Promise<string | null> {
+  capDecodedStreams();
+  const budget = { left: MAX_DECODED_UPLOAD_BYTES, grown: new WeakMap<object, number>(), exceeded: false };
+  const result = await uploadDecodeBudget.run(budget, () => readAttachedResult(bytes).catch(error => {
+    if (budget.exceeded) return null;
+    throw error;
+  }));
+  if (budget.exceeded) throw new PdfTooComplexError();
+  return result;
+}
+
+async function readAttachedResult(bytes: Uint8Array): Promise<string | null> {
   // Each stream needs a literal `endstream`, so this bounds how many pdf-lib could decode.
   if (Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('latin1').split('endstream').length - 1 > MAX_UPLOAD_STREAMS) throw new PdfTooComplexError();
-  capDecodedStreams();
   let doc: PDFDocument;
   try {
     doc = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
@@ -297,7 +326,9 @@ export async function readEmbeddedResult(bytes: Uint8Array): Promise<string | nu
   const tree = names?.lookupMaybe(PDFName.of('EmbeddedFiles'), PDFDict);
   if (!tree) return null;
   return findAttachment(doc, tree, 0);
-}function findAttachment(doc: PDFDocument, node: PDFDict, depth: number): string | null {
+}
+
+function findAttachment(doc: PDFDocument, node: PDFDict, depth: number): string | null {
   if (depth > 8) return null;
   const entries = node.lookupMaybe(PDFName.of('Names'), PDFArray);
   for (let index = 0; entries && index + 1 < entries.size(); index += 2) {
