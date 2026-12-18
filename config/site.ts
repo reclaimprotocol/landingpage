@@ -1,6 +1,6 @@
 export const siteConfig = {
-  // Letters is the live demo behind every "Try a verification" CTA.
-  demoUrl: 'https://letters.reclaimprotocol.org',
+  // The live demo behind every "Try a verification" CTA: /try, backed by Builder's AI sessions API.
+  demoUrl: '/try',
   // Builder is where developers start: API keys, providers, integration, MCP.
   builderUrl: 'https://build.reclaimprotocol.org',
   // Installs the Reclaim MCP server in a coding agent; every agent-instructions link uses it.

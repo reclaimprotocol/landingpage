@@ -95,7 +95,6 @@ test('promotions campaign survives navigation and booking without private query 
 test('live demo CTA records only a handoff, even when no analytics service is installed', async ({ page }) => {
   await page.addInitScript(() => { window.dataLayer = []; });
   await page.goto('/solutions/research?utm_campaign=panel-pilot');
-  await page.route('https://letters.reclaimprotocol.org/**', route => route.abort());
   const cta = page.getByRole('link', { name: 'Test one participant criterion' }).first();
   await expect(cta).toHaveAttribute('href', /vertical=research/);
   // Prevent document navigation after the React click handler, while retaining the real event path.
