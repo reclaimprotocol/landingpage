@@ -256,6 +256,17 @@ export interface VerifiedResult {
   keyId: string | null;
 }
 
+/** The Builder session a proof was made in: builderSessionId for AI portal proofs, else reclaimSessionId. */
+function proofSessionId(proof: unknown): string | undefined {
+  try {
+    const context = JSON.parse((proof as { claimData?: { context?: string } } | undefined)?.claimData?.context || '{}');
+    const id = context.builderSessionId ?? context.reclaimSessionId;
+    return typeof id === 'string' ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Reads the session's signed success result from Builder and verifies it. */
 export async function fetchVerifiedResult(sessionId: string): Promise<VerifiedResult | null> {
   const { status, body } = await builder<{ items: { event: string; payload: string | null }[] }>(`/verifications/sessions/${sessionId}/result`);
@@ -274,8 +285,10 @@ export async function verifySignedResult(signedResult: string, sessionId?: strin
   const reclaim = ReclaimVerification.create({ orgSecret: process.env.RECLAIM_ORG_SECRET || 'rorg_verify_only', baseUrl: BUILDER_URL });
   let outcome;
   try {
+    // The session is bound below, not with `reclaimSessionId`: client 0.2.17 then requires each
+    // proof's context.reclaimSessionId to match, but an AI portal proof carries the portal's
+    // attestation session there and the Builder session in context.builderSessionId.
     const received = await reclaim.results.receive(signedResult, {
-      ...(sessionId ? { reclaimSessionId: sessionId } : {}),
       trustedIssuers: [BUILDER_URL],
       jwksUrl: `${BUILDER_URL}/.well-known/jwks.json`,
       ...(process.env.RECLAIM_ORG_ETH_PRIVATE_KEY ? { orgEthPrivateKey: process.env.RECLAIM_ORG_ETH_PRIVATE_KEY } : {}),
@@ -291,8 +304,12 @@ export async function verifySignedResult(signedResult: string, sessionId?: strin
     }
     throw error;
   }
+  if (sessionId && outcome.reclaimSessionId !== sessionId) throw new TryError(422, 'This result is for a different verification.');
   const proofOutcomes = outcome.proofs ?? [];
   if (!proofOutcomes.length || proofOutcomes.some(proof => !proof.proofValid)) throw new TryError(422, 'The proof didn’t verify.');
+  if (proofOutcomes.some(proof => proofSessionId(proof.proof) !== outcome.reclaimSessionId)) {
+    throw new TryError(422, 'The proof is for a different verification.');
+  }
 
   const fields: VerifiedField[] = [];
   for (const proof of proofOutcomes) {

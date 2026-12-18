@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { detailLabel, HELPER_PROMPT_GUIDANCE, MAX_GOAL_LENGTH, MAX_GUIDANCE_LENGTH, MAX_PARAMETERS, PARAMETER_NAME_HELP, PARAMETER_NAME_PATTERN, parameterNameError, parseGoal, parseLoginUrl, parseParams, parseTryInput } from '@/app/lib/try/input';
+import { detailLabel, HELPER_PROMPT_GUIDANCE, MAX_GOAL_LENGTH, MAX_GUIDANCE_LENGTH, MAX_PARAMETERS, PARAMETER_NAME_HELP, PARAMETER_NAME_PATTERN, parameterNameError, parseGoal, parseOptionalLoginUrl, parseParams, parseTryInput } from '@/app/lib/try/input';
 import { TryIcon } from './try-icons';
-import { LoginUrlHelp } from './login-url-help';
 import { ProofViewer } from './proof-viewer';
 import { IntegrationPanel } from './integration-panel';
+import { SessionId } from './session-id';
 import { ProofReport } from './proof-report';
 import { VerificationModal } from './verification-modal';
 
@@ -17,7 +17,7 @@ type State =
   | { status: 'creating' }
   | { status: 'waiting'; session: Session }
   | { status: 'completed'; proofs: unknown[]; fields: Field[]; session: Session }
-  | { status: 'failed'; error: string };
+  | { status: 'failed'; error: string; sessionId?: string };
 
 const requestHeaders = (session: Session) => ({ Authorization: `Bearer ${session.token}` });
 const endpoint = (session: Session) => `/api/try/verifications/${encodeURIComponent(session.verificationId)}`;
@@ -83,7 +83,7 @@ export function VerificationWidget() {
         if (!response.ok) {
           if (response.status >= 500 || response.status === 429) throw new Error('Temporary connection problem');
           active.current = null;
-          setState({ status: 'failed', error: result.error || 'This verification is no longer available. Please try again.' });
+          setState({ status: 'failed', error: result.error || 'This verification is no longer available. Please try again.', sessionId: session.verificationId });
           return;
         }
         failures = 0;
@@ -95,7 +95,7 @@ export function VerificationWidget() {
         }
         if (result.status === 'failed') {
           active.current = null;
-          setState({ status: 'failed', error: result.error || 'Verification was cancelled. You can try again.' });
+          setState({ status: 'failed', error: result.error || 'Verification was cancelled. You can try again.', sessionId: session.verificationId });
           return;
         }
       } catch {
@@ -127,7 +127,7 @@ export function VerificationWidget() {
     if (question < REVIEW_STEP) {
       try {
         if (question === 0) parseGoal(goal);
-        if (question === 1) parseLoginUrl(loginUrl);
+        if (question === 1) parseOptionalLoginUrl(loginUrl);
         if (question === 2) parseParams(answers.params);
         if (question === 3) parseTryInput(answers);
         setError('');
@@ -211,6 +211,12 @@ export function VerificationWidget() {
     setError('');
   }
 
+  function skipWebsite() {
+    setLoginUrl('');
+    setError('');
+    setQuestion(2);
+  }
+
   function editQuestion(index: number) {
     setQuestion(index);
     setError('');
@@ -218,13 +224,13 @@ export function VerificationWidget() {
 
   const detailNames = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(params.map(param => param.name.trim()).filter(Boolean));
   let website = loginUrl.trim();
-  try { website = new URL(website.includes('://') ? website : `https://${website}`).hostname; } catch { /* Validated before the instructions step. */ }
+  try { if (website) website = new URL(website.includes('://') ? website : `https://${website}`).hostname; } catch { /* Validated before the instructions step. */ }
   const titles = ['What would you like to prove?', 'Which website has this information?', 'What should your letter include?', 'How should the agent find these details?', 'Confirm your details'];
   const descriptions = [
     'An agent will generate a verification letter for you.',
-    '',
+    'Add the sign-in page if you know it. Skip this step and the agent will find the website.',
     'Name the details using camelCase, like fullName or residentialAddress.',
-    `Give the agent instructions on how to find ${detailNames} on ${website}. Describe any menus or pages to open.`,
+    `Give the agent instructions on how to find ${detailNames}${website ? ` on ${website}` : ''}. Describe any menus or pages to open.`,
     '',
   ];
 
@@ -239,8 +245,8 @@ export function VerificationWidget() {
           </div>}
 
           {question === 1 && <div className="question-body field-group">
-            <div className="field-label-row login-label-row"><label htmlFor="login-url">Website sign-in address</label><LoginUrlHelp goal={goal} /></div>
-            <div className="input-with-icon"><TryIcon name="globe" /><input id="login-url" name="loginUrl" type="text" inputMode="url" autoComplete="url" placeholder="https://example.com/login" required value={loginUrl} onChange={(event) => { setLoginUrl(event.target.value); setError(''); }} aria-invalid={Boolean(error)} /></div>
+            <div className="field-label-row"><label htmlFor="login-url">Website sign-in address</label><span className="optional-label">Optional</span></div>
+            <div className="input-with-icon"><TryIcon name="globe" /><input id="login-url" name="loginUrl" type="text" inputMode="url" autoComplete="url" placeholder="https://example.com/login" value={loginUrl} onChange={(event) => { setLoginUrl(event.target.value); setError(''); }} aria-invalid={Boolean(error)} /></div>
           </div>}
 
           {question === 2 && <div className="question-body">
@@ -277,7 +283,7 @@ export function VerificationWidget() {
           {question === REVIEW_STEP && <>
             <dl className="answer-review">
               <div><dt>What you want to prove</dt><dd>{goal}</dd><button type="button" onClick={() => editQuestion(0)} aria-label="Edit what you want to prove">Edit</button></div>
-              <div><dt>Website</dt><dd>{loginUrl}</dd><button type="button" onClick={() => editQuestion(1)} aria-label="Edit website">Edit</button></div>
+              <div><dt>Website</dt><dd>{loginUrl.trim() || 'The agent will find it'}</dd><button type="button" onClick={() => editQuestion(1)} aria-label="Edit website">Edit</button></div>
               <div><dt>Details</dt><dd>{params.map(param => `${param.name} (${param.isOptional ? 'optional' : 'required'})`).join(', ')}</dd><button type="button" onClick={() => editQuestion(2)} aria-label="Edit details">Edit</button></div>
               <div><dt>Instructions for the agent</dt><dd className="review-guidance">{guidance.trim() || 'None'}</dd><button type="button" onClick={() => editQuestion(3)} aria-label="Edit agent instructions">Edit</button></div>
             </dl>
@@ -289,6 +295,7 @@ export function VerificationWidget() {
         {error && <div className="error-message" role="alert">{error}</div>}
         <div className="question-navigation">
           {question > 0 && <button type="button" className="back-button" disabled={state.status === 'creating'} onClick={() => editQuestion(question - 1)}>← Back</button>}
+          {question === 1 && <button type="button" className="secondary-button skip-button" disabled={!ready} onClick={skipWebsite}>Skip</button>}
           {question < REVIEW_STEP && <button type="submit" className="primary-button" disabled={!ready}>Continue <TryIcon name="arrow" /></button>}
         </div>
       </form>}
@@ -305,6 +312,7 @@ export function VerificationWidget() {
         <div className="success-icon"><TryIcon name="check" width="26" height="26" /></div>
         <h1 ref={heading} tabIndex={-1} role="status">Your details are verified</h1>
         {state.fields.length > 0 && <dl className="verified-fields">{state.fields.map(field => <div key={field.name}><dt>{detailLabel(field.name)}</dt><dd>{field.value}</dd></div>)}</dl>}
+        <SessionId id={state.session.verificationId} />
         <div className="completed-choices">
           <ProofReport verificationId={state.session.verificationId} token={state.session.token} />
         </div>
@@ -317,6 +325,7 @@ export function VerificationWidget() {
         <div className="failure-icon"><TryIcon name="close" width="26" height="26" /></div>
         <h1 ref={heading} tabIndex={-1}>Verification couldn’t be completed</h1>
         <p role="alert">{state.error}</p>
+        {state.sessionId && <SessionId id={state.sessionId} />}
         <button type="button" className="primary-button" onClick={() => { setState({ status: 'idle' }); setError(''); setNotice(''); }}>Back to your details <TryIcon name="arrow" /></button>
       </div>}
     </section>

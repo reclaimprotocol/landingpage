@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { detailLabel } from '@/app/lib/try/input';
+import { SessionId } from './session-id';
 import { TryIcon } from './try-icons';
 
 type Field = { name: string; value: string; sourceUrl: string | null; verifiedAt: string | null };
@@ -36,6 +37,7 @@ export function PdfVerifier() {
     {state.status === 'verified' && <div className="pdf-verified-results">
       <p className="pdf-filename">{state.name}</p>
       <h3 className="pdf-result-heading"><TryIcon name="shield" /> Signature and proofs verified</h3>
+      <SessionId id={state.result.sessionId} copy={false} />
       <p>Compare these values with the letter. Only values in the signed result are shown.</p>
       <dl className="pdf-verified-fields">{state.result.fields.map(field => <div key={field.name}>
         <dt>{detailLabel(field.name)}</dt>

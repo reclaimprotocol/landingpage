@@ -26,7 +26,7 @@ function agentInstructions(code: string) {
 ${code}
 
 3. Send the returned verificationUrl to the user (new tab or iframe).
-4. Receive the signed result on a callback subscription and verify it with @reclaimprotocol/client: reclaim.results.receive(body, { reclaimSessionId }). Read the values from the verified proofs' extractedParameters.
+4. Receive the signed result on a callback subscription and verify it with @reclaimprotocol/client: reclaim.results.receive(body). Check that result.reclaimSessionId is your session and that each proof's claimData.context.builderSessionId matches it (AI proofs carry the portal's own id in context.reclaimSessionId). Read the values from the verified proofs' extractedParameters.
 5. Handle verification_success, verification_rejected, verification_error, verification_cancelled and session_expired.`;
 }
 
