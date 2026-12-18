@@ -1,5 +1,6 @@
 import { buildAiSessionRequest, parseTryInput } from '@/app/lib/try/input';
 import { checkCreateRate, clientAddress, createAiSession, issueToken, jsonError, TryError } from '@/app/lib/try/builder';
+import { checkPublicHost } from '@/app/lib/try/public-host';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,11 @@ export async function POST(request: Request) {
       throw new TryError(400, error instanceof Error ? error.message : 'Check your answers and try again.');
     }
     checkCreateRate(client);
+    // The visitor signs in there and Reclaim's verification browser opens it, so it must be
+    // a site on the public internet, not a name that points at an internal address.
+    const host = await checkPublicHost(new URL(input.loginUrls[0]).hostname);
+    if (host === 'not-found') throw new TryError(400, 'We couldn’t find that website. Check the sign-in page address.');
+    if (host === 'not-public') throw new TryError(400, 'That address isn’t a public website. Use the site’s public sign-in page.');
     const session = await createAiSession(input);
     return Response.json(
       { verificationId: session.id, token: issueToken(session.id), verificationUrl: session.verificationUrl },
