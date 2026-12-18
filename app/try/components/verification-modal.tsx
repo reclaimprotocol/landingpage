@@ -18,8 +18,9 @@ interface Props {
 export function VerificationModal({ loginUrl, verificationUrl, notice, cancelling, onCancel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [loaded, setLoaded] = useState(false);
-  const source = new URL(loginUrl.includes('://') ? loginUrl.trim() : `https://${loginUrl.trim()}`);
-  const secureSource = source.protocol === 'https:';
+  const website = loginUrl.trim();
+  const source = website ? new URL(website.includes('://') ? website : `https://${website}`) : null;
+  const secureSource = source?.protocol === 'https:';
   let frameUrl: string | undefined;
   if (verificationUrl) {
     const url = new URL(verificationUrl);
@@ -41,10 +42,10 @@ export function VerificationModal({ loginUrl, verificationUrl, notice, cancellin
   return <dialog ref={dialog} className="verification-modal" aria-label="Verify your information" onCancel={(event) => { event.preventDefault(); if (!cancelling) onCancel(); }}>
     <header className="verification-bar">
       <div className="try-brand verification-brand"><Image className="brand-mark" src="/reclaim-logo.png" width={26} height={26} alt="" /><span>Reclaim Protocol</span></div>
-      <div className="verification-source" aria-label={`Source website: ${source.hostname}`} title={`${source.hostname} — ${secureSource ? 'HTTPS' : 'HTTP'} sign-in address`}>
+      {source ? <div className="verification-source" aria-label={`Source website: ${source.hostname}`} title={`${source.hostname} — ${secureSource ? 'HTTPS' : 'HTTP'} sign-in address`}>
         <TryIcon name={secureSource ? 'lock' : 'globe'} className={secureSource ? 'source-lock' : 'source-insecure'} />
         <span>{source.hostname}</span>
-      </div>
+      </div> : <div className="verification-source" aria-label="The agent is finding the website"><TryIcon name="globe" /><span>Finding the website</span></div>}
       <div className="verification-bar-actions">
         <a href={siteConfig.trustUrl} target="_blank" rel="noopener noreferrer" className="verification-trust">Is this safe?</a>
         <button type="button" className="secondary-button verification-cancel" onClick={onCancel} disabled={cancelling} autoFocus>{cancelling ? 'Cancelling…' : 'Cancel'}</button>
@@ -55,7 +56,7 @@ export function VerificationModal({ loginUrl, verificationUrl, notice, cancellin
       {!loaded && <div className="verification-loading" role="status"><span className="spinner" aria-hidden="true" /><p>{frameUrl ? 'Loading verification…' : 'Starting your agent…'}</p></div>}
       {frameUrl && <iframe
         src={frameUrl}
-        title={`Verify your information from ${source.hostname}`}
+        title={source ? `Verify your information from ${source.hostname}` : 'Verify your information'}
         className="verification-frame"
         allow="clipboard-write"
         sandbox="allow-scripts allow-same-origin allow-forms"
