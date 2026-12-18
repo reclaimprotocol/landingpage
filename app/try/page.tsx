@@ -17,7 +17,7 @@ export default function TryPage() {
     <SiteNav />
     <main id="main" className="try-main">
       <VerificationWidget />
-      <p className="agent-discovery"><strong>For AI agents:</strong> Add this verification to your product with Builder’s AI sessions API. Early beta, free to use. <a href={siteConfig.agentInstallUrl}>Agent instructions</a> · <Link href="/try/verify">Verify a letter</Link></p>
+      <p className="agent-discovery"><strong>For AI agents:</strong> Add this verification to your product with Builder’s AI sessions API. <a href={siteConfig.agentInstallUrl}>Agent instructions</a> · <Link href="/try/verify">Verify a letter</Link></p>
     </main>
     <SiteFooter />
   </div>;
