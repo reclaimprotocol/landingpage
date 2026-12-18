@@ -63,7 +63,6 @@
 .try-page .question-navigation .skip-button + .primary-button { margin-left: 0; }
 .try-page .back-button, .try-page .text-button { border: 0; background: transparent; color: var(--muted); padding: 8px 0; font-size: 14px; }
 .try-page .start-button { min-height: 56px; font-size: 17px; }
-.try-page .start-hint { text-align: center; font-size: 13px; }
 .try-page .answer-review { margin: 0 0 26px; }
 .try-page .answer-review > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; padding: 13px 0; border-bottom: 1px solid var(--line); }
 .try-page .answer-review > div:first-child { padding-top: 0; }

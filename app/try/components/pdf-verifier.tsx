@@ -42,7 +42,7 @@ export function PdfVerifier() {
       <dl className="pdf-verified-fields">{state.result.fields.map(field => <div key={field.name}>
         <dt>{detailLabel(field.name)}</dt>
         <dd className="pdf-field-value">{field.value}</dd>
-        <dd className="pdf-field-source">{field.sourceUrl ? <a href={field.sourceUrl} rel="noopener noreferrer nofollow">{field.sourceUrl}</a> : 'Source URL not included in the signed proof.'}</dd>
+        {field.sourceUrl && <dd className="pdf-field-source"><a href={field.sourceUrl} rel="noopener noreferrer nofollow">{field.sourceUrl}</a></dd>}
         {field.verifiedAt && <dd className="pdf-field-date">Captured {new Date(field.verifiedAt).toUTCString()}</dd>}
       </div>)}</dl>
       <details className="pdf-check-details"><summary>What was checked</summary>

@@ -201,7 +201,7 @@ export async function renderReportPdf(result: VerifiedResult, options: { request
     out.text(detailLabel(field.name), { font: bold, size: 14 });
     out.text(field.value || '(empty)', { font: bold, size: 18 });
     out.y -= 3;
-    out.text(field.sourceUrl ?? 'Source URL not included in the signed proof.', { size: 8.5, color: LIGHT_GREY });
+    if (field.sourceUrl) out.text(field.sourceUrl, { size: 8.5, color: LIGHT_GREY });
     out.y -= 8;
     out.page.drawLine({ start: { x: MARGIN, y: out.y }, end: { x: WIDTH - MARGIN, y: out.y }, thickness: 0.5, color: LINE });
     out.y -= 10;

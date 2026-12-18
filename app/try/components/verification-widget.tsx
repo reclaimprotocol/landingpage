@@ -288,7 +288,6 @@ export function VerificationWidget() {
               <div><dt>Instructions for the agent</dt><dd className="review-guidance">{guidance.trim() || 'None'}</dd><button type="button" onClick={() => editQuestion(3)} aria-label="Edit agent instructions">Edit</button></div>
             </dl>
             <button type="submit" className="primary-button start-button" disabled={!ready || state.status === 'creating'}>{state.status === 'creating' ? <><span className="spinner small" /> Starting verification…</> : <>Start verification <TryIcon name="arrow" /></>}</button>
-            <p className="field-hint start-hint">Early beta, free to use</p>
             <details className="developer-tools integration-teaser"><summary>Integrating on a website?</summary><IntegrationPanel answers={answers} /></details>
           </>}
         </fieldset>
