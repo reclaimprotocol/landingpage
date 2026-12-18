@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { detailLabel, HELPER_PROMPT_GUIDANCE, MAX_GOAL_LENGTH, MAX_GUIDANCE_LENGTH, MAX_PARAMETERS, PARAMETER_NAME_HELP, PARAMETER_NAME_PATTERN, parameterNameError, parseGoal, parseLoginUrl, parseParams, parseTryInput } from '@/app/lib/try/input';
 import { TryIcon } from './try-icons';
 import { LoginUrlHelp } from './login-url-help';
@@ -24,8 +24,11 @@ const endpoint = (session: Session) => `/api/try/verifications/${encodeURICompon
 const REVIEW_STEP = 4;
 const STEP_COUNT = REVIEW_STEP + 1;
 
+const subscribeNever = () => () => {};
+
 export function VerificationWidget() {
-  const [ready, setReady] = useState(false);
+  // The form stays disabled until hydration (false on the server, true in the browser), so no answer is lost to a reload.
+  const ready = useSyncExternalStore(subscribeNever, () => true, () => false);
   const [loginUrl, setLoginUrl] = useState('');
   const [params, setParams] = useState<Parameter[]>([{ id: 1, name: '', isOptional: false }]);
   const [guidance, setGuidance] = useState('');
@@ -43,9 +46,6 @@ export function VerificationWidget() {
   const lastParameter = useRef<HTMLInputElement | null>(null);
   const focusNewParameter = useRef(false);
   const waiting = state.status === 'waiting' ? state.session : null;
-
-  // The form stays disabled until hydration, so no answer is lost to a reload.
-  useEffect(() => { setReady(true); }, []);
 
   useEffect(() => {
     if (ready && state.status !== 'creating' && state.status !== 'waiting') heading.current?.focus();
