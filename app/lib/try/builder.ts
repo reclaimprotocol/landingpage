@@ -48,6 +48,8 @@ function problemMessage(body: unknown): string {
 const RESULT_EVENTS = ['verification_success', 'verification_rejected', 'verification_error', 'verification_cancelled', 'session_expired'];
 const LEASE_RENEW_MS = 30_000;
 let leaseRenewedAt = 0;
+/** The org the key belongs to, learned from the subscription Builder returns. */
+let orgId = '';
 
 export async function renewResultListener() {
   if (Date.now() - leaseRenewedAt < LEASE_RENEW_MS) return;
@@ -59,6 +61,7 @@ export async function renewResultListener() {
     throw new TryError(503, 'Verification is temporarily unavailable. Please try again in a few minutes.');
   }
   leaseRenewedAt = Date.now();
+  if (typeof (body as { orgId?: unknown }).orgId === 'string') orgId = (body as { orgId: string }).orgId;
 }
 
 // ─── Visitor tokens ──────────────────────────────────────────────
@@ -105,6 +108,31 @@ export function clientAddress(request: Request): string {
   return `${groups.slice(0, 4).map(group => group.replace(/^0+(?=.)/, '').toLowerCase()).join(':')}::/64`;
 }
 
+/** Sessions the whole deployment may start per window. Counted by Builder, so it holds
+ *  across server instances. It counts every session of the org, so give the demo its own org. */
+const ORG_SESSION_LIMIT = Number(process.env.TRY_SESSION_LIMIT) || 30;
+
+/** Refuses a new session once the org has started ORG_SESSION_LIMIT in the last window.
+ *  Builder's funnel reads its sessions table live and accepts the org key. If Builder
+ *  can't answer, no session starts: the quota matters more than one visitor's attempt. */
+async function checkOrgSessionRate() {
+  const unavailable = new TryError(503, 'Verification is temporarily unavailable. Please try again in a few minutes.');
+  if (!orgId) {
+    // A lease renewed before this instance learned the org id: renew once more to read it.
+    leaseRenewedAt = 0;
+    await renewResultListener();
+  }
+  if (!orgId) throw unavailable;
+  const now = Date.now();
+  const query = new URLSearchParams({ mode: 'SESSION', createdAfter: new Date(now - CREATE_WINDOW_MS).toISOString(), createdBefore: new Date(now + 60_000).toISOString() });
+  const { status, body } = await builder<{ cohortCount?: number }>(`/orgs/${orgId}/verification-funnel?${query}`);
+  if (status !== 200 || typeof body.cohortCount !== 'number') {
+    console.error('try: could not count recent sessions', status, problemMessage(body));
+    throw unavailable;
+  }
+  if (body.cohortCount >= ORG_SESSION_LIMIT) throw new TryError(429, 'The live demo is busy right now. Please try again in a few minutes.');
+}
+
 const CREATE_LIMIT = 5;
 const CREATE_WINDOW_MS = 10 * 60_000;
 /** All visitors together, per server instance, in one window. */
@@ -144,6 +172,7 @@ type BuilderSession = {
 
 export async function createAiSession(request: AiSessionRequest) {
   await renewResultListener();
+  await checkOrgSessionRate();
   const { status, body } = await builder<BuilderSession>('/verifications/ai-sessions', { method: 'POST', body: JSON.stringify(request) });
   if (status === 201) {
     const url = new URL(body.verificationUrl);

@@ -107,8 +107,9 @@ All but `verify-pdf` require `Authorization: Bearer <token>`, an HMAC of the ses
 | --- | --- |
 | `RECLAIM_ORG_SECRET` | Required. Builder org API key (`rorg_…`) for the org that runs demo sessions. |
 | `TRY_TOKEN_SECRET` | Optional. Key for the browser tokens. Defaults to a value derived from the org secret. |
+| `TRY_SESSION_LIMIT` | Optional. Sessions the whole deployment may start per 10 minutes. Default 30. |
 | `RECLAIM_ORG_ETH_PRIVATE_KEY` | Only if the org turns on result encryption. |
 | `RECLAIM_BUILDER_URL` | Optional. Defaults to `https://build.reclaimprotocol.org`. |
 | `TRY_PUBLIC_URL` | Optional. Origin printed in PDF links. Defaults to `https://reclaimprotocol.org` (or localhost in development). |
 
-Each session uses the org's Builder quota. Session creation is limited to 5 per visitor and 60 in total every 10 minutes, per server instance. The visitor is identified by `cloudfront-viewer-address`, which Amplify's CloudFront sets from the real connection (IPv6 grouped by /64). `X-Forwarded-For` isn't used, because its leading entries come from the visitor. Builder's plan quota caps the org overall.
+Each session uses the org's Builder quota. Before each new session, the route asks Builder how many sessions the org started in the last 10 minutes (`GET /orgs/{orgId}/verification-funnel`, live and allowed for the org key). At `TRY_SESSION_LIMIT` (default 30) it refuses, across every server instance. This counts all of the org's sessions, so the demo needs its own org. If Builder can't answer, no session starts. Each server instance also allows 5 per visitor and 60 in total every 10 minutes. The visitor is identified by `cloudfront-viewer-address`, which Amplify's CloudFront sets from the real connection (IPv6 grouped by /64). `X-Forwarded-For` isn't used, because its leading entries come from the visitor. Builder's plan quota caps the org overall.
