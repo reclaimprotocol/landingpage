@@ -89,7 +89,7 @@ export function authorize(sessionId: string, authorization: string | null) {
 
 // ─── Rate limit ──────────────────────────────────────────────────
 // Every session uses the org's quota. These limits live in each server instance's memory:
-// they stop one visitor and cap each instance, and Builder's plan quota caps the org.
+// they stop one visitor quickly. The org-wide cap below is counted by Builder.
 
 /** The visitor's address as CloudFront saw the connection. Amplify's CloudFront overwrites
  *  `cloudfront-viewer-address` (`ip:port`) with the real peer, so a visitor can't fake it.
@@ -112,41 +112,59 @@ export function clientAddress(request: Request): string {
  *  across server instances. It counts every session of the org, so give the demo its own org. */
 const ORG_SESSION_LIMIT = Number(process.env.TRY_SESSION_LIMIT) || 30;
 
-/** Refuses a new session once the org has started ORG_SESSION_LIMIT in the last window.
- *  Builder's funnel reads its sessions table live and accepts the org key. If Builder
- *  can't answer, no session starts: the quota matters more than one visitor's attempt. */
-async function checkOrgSessionRate() {
-  const unavailable = new TryError(503, 'Verification is temporarily unavailable. Please try again in a few minutes.');
+/** How many sessions the org created in the window ending at `until`. Builder's funnel reads
+ *  its sessions table live and accepts the org key. */
+async function countOrgSessions(until: number): Promise<number> {
   if (!orgId) {
     // A lease renewed before this instance learned the org id: renew once more to read it.
     leaseRenewedAt = 0;
     await renewResultListener();
   }
+  const unavailable = new TryError(503, 'Verification is temporarily unavailable. Please try again in a few minutes.');
   if (!orgId) throw unavailable;
-  const now = Date.now();
-  const query = new URLSearchParams({ mode: 'SESSION', createdAfter: new Date(now - CREATE_WINDOW_MS).toISOString(), createdBefore: new Date(now + 60_000).toISOString() });
+  const query = new URLSearchParams({ mode: 'SESSION', createdAfter: new Date(until - CREATE_WINDOW_MS).toISOString(), createdBefore: new Date(until).toISOString() });
   const { status, body } = await builder<{ cohortCount?: number }>(`/orgs/${orgId}/verification-funnel?${query}`);
   if (status !== 200 || typeof body.cohortCount !== 'number') {
     console.error('try: could not count recent sessions', status, problemMessage(body));
     throw unavailable;
   }
-  if (body.cohortCount >= ORG_SESSION_LIMIT) throw new TryError(429, 'The live demo is busy right now. Please try again in a few minutes.');
+  return body.cohortCount;
+}
+
+const orgBusy = () => new TryError(429, 'The live demo is busy right now. Please try again in a few minutes.');
+
+/** Refuses a new session once the org has started ORG_SESSION_LIMIT in the last window.
+ *  If Builder can't answer, no session starts: the quota matters more than one attempt. */
+async function checkOrgSessionRate() {
+  if (await countOrgSessions(Date.now() + 60_000) >= ORG_SESSION_LIMIT) throw orgBusy();
+}
+
+/** The check above can't be atomic: parallel requests may all pass it. So each new session
+ *  counts the org's sessions up to and including itself, and one past the limit cancels
+ *  itself. Builder doesn't charge a session that ends before sign-in, so the overshoot is
+ *  free, and only the first ORG_SESSION_LIMIT sessions in a window can be used. */
+async function keepWithinOrgLimit(session: BuilderSession) {
+  const createdAt = Date.parse(session.createdAt ?? '');
+  let over = true;
+  try {
+    over = await countOrgSessions((Number.isFinite(createdAt) ? createdAt : Date.now()) + 1) > ORG_SESSION_LIMIT;
+  } catch (error) {
+    console.error('try: could not confirm the session count; cancelling the new session', error);
+  }
+  if (!over) return;
+  await disposeSession(session.id).catch(error => console.error('try: could not cancel a session over the limit', session.id, error));
+  throw orgBusy();
 }
 
 const CREATE_LIMIT = 5;
 const CREATE_WINDOW_MS = 10 * 60_000;
-/** All visitors together, per server instance, in one window. */
-const INSTANCE_CREATE_LIMIT = 60;
 const MAX_TRACKED_CLIENTS = 5_000;
 const recentCreates = new Map<string, number[]>();
-let instanceCreates: number[] = [];
 
 export function checkCreateRate(client: string) {
   const now = Date.now();
   const live = (times: number[]) => times.filter(time => now - time < CREATE_WINDOW_MS);
   const busy = new TryError(429, 'The demo is busy right now. Please try again in a few minutes.');
-  instanceCreates = live(instanceCreates);
-  if (instanceCreates.length >= INSTANCE_CREATE_LIMIT) throw busy;
   const recent = live(recentCreates.get(client) ?? []);
   if (recent.length >= CREATE_LIMIT) throw new TryError(429, 'You’ve started several verifications in a short time. Please wait a few minutes and try again.');
   if (!recentCreates.has(client) && recentCreates.size >= MAX_TRACKED_CLIENTS) {
@@ -157,7 +175,6 @@ export function checkCreateRate(client: string) {
   }
   recent.push(now);
   recentCreates.set(client, recent);
-  instanceCreates.push(now);
 }
 
 // ─── Sessions ────────────────────────────────────────────────────
@@ -166,6 +183,7 @@ type BuilderSession = {
   orgId: string;
   status: 'pending' | 'success' | 'rejected' | 'error' | 'cancelled' | 'expired';
   verificationUrl: string;
+  createdAt?: string;
   expiresAt?: string;
   outcomeNote?: { label?: string; suggestions?: string[] };
 };
@@ -177,6 +195,7 @@ export async function createAiSession(request: AiSessionRequest) {
   if (status === 201) {
     const url = new URL(body.verificationUrl);
     if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new TryError(502, 'Reclaim returned an invalid verification URL.');
+    await keepWithinOrgLimit(body);
     return body;
   }
   const message = problemMessage(body);
