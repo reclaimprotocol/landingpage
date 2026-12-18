@@ -76,6 +76,13 @@ test('walkthrough advances to the next step on its own and pauses on hover', asy
   await showcase.locator('.showcase-window').hover();
   await page.waitForTimeout(6000);
   await expect(showcase.getByRole('heading', { name: 'Open a verification session.' })).toBeVisible();
+  // Clicking the current step restarts its timer instead of letting the old one finish.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(4000);
+  await showcase.getByRole('button', { name: 'Step 2: Open a verification session.' }).click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(2500);
+  await expect(showcase.getByRole('heading', { name: 'Open a verification session.' })).toBeVisible();
 });
 
 test('result section shows the verified view', async ({ page }) => {

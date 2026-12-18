@@ -80,7 +80,12 @@ export default function VerificationShowcase() {
     return () => observer.disconnect();
   }, []);
 
-  const goTo = (index: number) => setSelected((index + steps.length) % steps.length);
+  // Bumped on every move, so even re-selecting the current step restarts its timer.
+  const [round, setRound] = useState(0);
+  const goTo = (index: number) => {
+    setSelected((index + steps.length) % steps.length);
+    setRound(value => value + 1);
+  };
 
   return <section ref={rootRef} className="verification-showcase" aria-label="Employment verification walkthrough" aria-roledescription="carousel" style={{ '--showcase-step-ms': `${STEP_MS}ms` } as React.CSSProperties}>
     <div className="showcase-topline mono"><span><span className="dot" /> EMPLOYMENT VERIFICATION</span><span>PRODUCT WALKTHROUGH</span></div>
@@ -89,7 +94,7 @@ export default function VerificationShowcase() {
         {steps.map((item, index) => <li key={item.label}><button type="button" aria-label={`Step ${index + 1}: ${item.title}`} aria-pressed={selected === index} aria-controls="employment-showcase-panel" data-done={index < selected} onClick={() => goTo(index)}>
           <span className="showcase-step-number mono">{String(index + 1).padStart(2, '0')}</span><span>{item.label}</span>
           {/* The active step's bar fills over STEP_MS; when it ends, the walkthrough moves on. */}
-          {selected === index && playing ? <span key={selected} className="showcase-progress" aria-hidden="true" onAnimationEnd={() => goTo(selected + 1)} /> : null}
+          {selected === index && playing ? <span key={round} className="showcase-progress" aria-hidden="true" onAnimationEnd={() => goTo(selected + 1)} /> : null}
         </button></li>)}
       </ol>
       <figure id="employment-showcase-panel" className="showcase-panel">
