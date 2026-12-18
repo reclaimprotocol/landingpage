@@ -11,10 +11,12 @@
     "social:generate": "node scripts/generate-social-previews.mjs"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@reclaimprotocol/client": "^0.2.17",
     "@reclaimprotocol/js-sdk": "^5.0.0-dev.2",
     "next": "^16.5.3",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^5.5.207",
+    "pdfjs-dist": "^6.4.299",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "sharp": "^0.34.5"

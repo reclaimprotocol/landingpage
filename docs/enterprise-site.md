@@ -45,7 +45,7 @@ Events are sent to `window.reclaimAnalytics.track(event, properties)` when insta
 | Event | Trigger |
 | --- | --- |
 | `cta_click` | A tracked CTA or vertical-selection link is clicked |
-| `demo_handoff` | Navigation to the live letters demo |
+| `demo_handoff` | Navigation to the live demo at `/try` |
 | `booking_handoff` | A contact CTA is clicked (opens an email to support, cc Harsha) |
 | `illustration_started` | Leaving the request stage of the local sample |
 | `illustration_completed` | Opening the local illustrative result |
@@ -64,8 +64,8 @@ The external demo has no documented cross-origin lifecycle callback to this site
 | --- | --- |
 | Code sample | A `curl` call to Builder's `POST /verifications/ai-sessions` with the org secret (`RECLAIM_ORG_SECRET`), following the Reclaim MCP's AI-sessions guide. The GitHub username prompt and `githubUsername` data point are an example. The endpoint returned 401 without credentials, so it exists; no authenticated session was created. |
 | Result terminology | `isVerified`, `extractedParameters`, `onError`, and the cancel callback are documented. An empty success callback may mean delivery to the configured backend, not missing information. See [message anatomy](https://docs.reclaimprotocol.org/troubleshooting/anatomy). Display records are labeled illustrative application views, not exact API payloads. |
-| Live demo | [Letters](https://letters.reclaimprotocol.org) returned HTTP 200 and renders the claim-entry flow. Its [agent instructions](https://letters.reclaimprotocol.org/agents.md), [API specification](https://letters.reclaimprotocol.org/openapi.json), and client bundle were inspected. Verification is free; PDF download has separate pricing. No real user verification or paid download was attempted. No new pricing claims about this demo are made on the site. |
-| Received email | No established received-email integration was found in this checkout or the inspected letters contracts. Copy labels it in development and conditional on support. |
+| Live demo | `/try` runs the verification-letter flow (formerly the separate letters app) on Builder's AI sessions API: `POST /verifications/ai-sessions`, status from `GET /verifications/sessions/{id}`, and the Builder-signed result from `GET /verifications/sessions/{id}/result`. The PDF letter embeds that signed result; `/try/verify` checks an uploaded letter. See [Live demo](#live-demo-try). |
+| Received email | No established received-email integration was found in this checkout or the previously inspected letters contracts. Copy labels it in development and conditional on support. |
 | Website coverage | Shopify and retailer records are illustrative candidate workflows. No universal-coverage claim or new supported-source directory is published. Confirm each pilot's required source and fields. |
 | Trust | The [Trust Center](https://trust.reclaimprotocol.org/section/compliance) lists SOC 2 Type II, ISO 27001, and GDPR readiness. [Y Combinator](https://www.ycombinator.com/companies/reclaim-protocol) lists Reclaim. “NIST 500” was not substantiated and is not published; clarify the intended standard and supporting evidence. |
 | Customer evidence | Existing logos are not treated as endorsements of these new verticals. Add approved vertical-specific references through `evidence`. |
@@ -82,3 +82,36 @@ The external demo has no documented cross-origin lifecycle callback to this site
 5. Is the requested Hiring BGV destination available?
 
 Nothing has been deployed to production.
+
+## Live demo (`/try`)
+
+`/try` is the five-step verification-letter flow (goal, sign-in page, details, agent instructions, review). It calls Builder only from the server; the org secret never reaches the browser.
+
+| Route | Purpose |
+| --- | --- |
+| `POST /api/try/verifications` | Validates the answers and creates a Builder AI session. Returns the iframe `verificationUrl`, the session ID, and a token bound to that session. |
+| `GET /api/try/verifications/{id}` | Polled every 2 seconds. Pending, failed (with Builder's outcome note), or completed with the verified values and proofs. |
+| `DELETE /api/try/verifications/{id}` | Cancel. Ends the Builder session (`POST /v/{id}/dispose`). |
+| `GET /api/try/verifications/{id}/report` | Renders the PDF letter on demand. It embeds the Builder-signed result as `reclaim-signed-result.json`. |
+| `POST /api/try/verify-pdf` | Raw PDF upload (4 MB max) for `/try/verify`. Verifies the embedded signed result; the PDF isn't stored. |
+
+All but `verify-pdf` require `Authorization: Bearer <token>`, an HMAC of the session ID.
+
+**Results without a database.** Builder clears a signed result once a webhook delivers it, and this site has no store. The routes therefore use the org's single **pull** callback subscription: Builder keeps each result until it's acknowledged, which this site never does, or for 7 days. Reading it (`GET /verifications/sessions/{id}/result`) doesn't clear it, so the status and report routes read the same result. The pull subscription is a 90-second lease, so it's renewed before each new session and while a browser polls. A session that ends while nobody is polling can miss its result. Don't use the same org for `proxy_callback_events` or another pull listener.
+
+**Verification.** Results are checked with `@reclaimprotocol/client` (`results.receive`) against Builder's JWKS, the session binding, and every proof. Only values from verified proofs are shown or printed.
+
+**Environment.** Server only:
+
+| Variable | Purpose |
+| --- | --- |
+| `RECLAIM_ORG_SECRET` | Required. Builder org API key (`rorg_…`) for the org that runs demo sessions. |
+| `TRY_TOKEN_SECRET` | Optional. Key for the browser tokens. Defaults to a value derived from the org secret. |
+| `TRY_SESSION_LIMIT` | Optional. Sessions the whole deployment may start per 10 minutes. Default 30. |
+| `RECLAIM_ORG_ETH_PRIVATE_KEY` | Only if the org turns on result encryption. |
+| `RECLAIM_BUILDER_URL` | Optional. Defaults to `https://build.reclaimprotocol.org`. |
+| `TRY_PUBLIC_URL` | Optional. Origin printed in PDF links. Defaults to `https://reclaimprotocol.org` (or localhost in development). |
+
+**Sign-in page.** Only `https://` on a public domain name passes, in the form and the API. Before creating a session, the API resolves the name and refuses it unless every address is public, so names like `localtest.me` (→ 127.0.0.1) are refused. Protection against DNS rebinding belongs to the component that fetches the page, Reclaim's verification browser.
+
+Each session uses the org's Builder quota. Before each new session, the route asks Builder how many sessions the org started in the last 10 minutes (`GET /orgs/{orgId}/verification-funnel`, live and allowed for the org key). At `TRY_SESSION_LIMIT` (default 30) it refuses, across every server instance. This counts all of the org's sessions, so the demo needs its own org. The check can't be atomic, so each new session counts again up to and including itself, and cancels itself if it's past the limit. Builder doesn't charge sessions that end before sign-in, so only the first `TRY_SESSION_LIMIT` in a window can be used. If Builder can't answer, no session starts, or the new one is cancelled. Each server instance also allows 5 per visitor every 10 minutes. The visitor is identified by `cloudfront-viewer-address`, which Amplify's CloudFront sets from the real connection (IPv6 grouped by /64). `X-Forwarded-For` isn't used, because its leading entries come from the visitor. Builder's plan quota caps the org overall.
