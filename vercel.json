@@ -1,7 +1,0 @@
-{
-  "functions": {
-    "app/api/edit-document/route.ts": {
-      "maxDuration": 300
-    }
-  }
-}
