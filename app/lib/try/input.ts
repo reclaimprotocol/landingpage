@@ -37,6 +37,12 @@ export function parseGoal(value: unknown): string {
   return value.trim();
 }
 
+/** Names that never belong to a public sign-in page (RFC 6761, RFC 8375, common internal suffixes). */
+const NON_PUBLIC_HOST = /(^|\.)(localhost|local|localdomain|internal|intranet|lan|home\.arpa|test|invalid|example)$/i;
+const INVALID_SITE = 'Enter a valid website address, such as https://example.com/login.';
+
+/** The sign-in page a verification sends visitors to. Only public HTTPS sites by domain name:
+ *  visitors type credentials there, and Reclaim's verification browser opens it. */
 export function parseLoginUrl(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) throw new Error('A website sign-in page is required.');
   let url: URL;
@@ -44,12 +50,13 @@ export function parseLoginUrl(value: unknown): string {
     const website = value.trim();
     url = new URL(website.includes('://') ? website : `https://${website}`);
   } catch {
-    throw new Error('Enter a valid website address, such as https://example.com/login.');
+    throw new Error(INVALID_SITE);
   }
-  if (!url.hostname.includes('.')) throw new Error('Enter a valid website address, such as https://example.com/login.');
-  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
-    throw new Error('Use an HTTP or HTTPS website address without a username or password in the link.');
-  }
+  if (url.username || url.password) throw new Error('Use a website address without a username or password in the link.');
+  if (url.protocol !== 'https:') throw new Error('Use the site’s secure https:// sign-in page.');
+  // URL parsing normalizes every IPv4 form (decimal, hex, octal) to dotted quads, and IPv6 to [..].
+  if (url.hostname.startsWith('[') || /^\d+\.\d+\.\d+\.\d+$/.test(url.hostname)) throw new Error('Use the site’s domain name, not an IP address.');
+  if (!url.hostname.includes('.') || NON_PUBLIC_HOST.test(url.hostname.replace(/\.$/, ''))) throw new Error(INVALID_SITE);
   url.hash = '';
   return url.href;
 }
