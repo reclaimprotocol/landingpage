@@ -1,5 +1,5 @@
 import { buildAiSessionRequest, parseTryInput } from '@/app/lib/try/input';
-import { checkCreateRate, createAiSession, issueToken, jsonError, TryError } from '@/app/lib/try/builder';
+import { checkCreateRate, clientAddress, createAiSession, issueToken, jsonError, TryError } from '@/app/lib/try/builder';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
  *  that only this browser holds, for polling, cancelling and the PDF. */
 export async function POST(request: Request) {
   try {
-    const client = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+    const client = clientAddress(request);
     let input;
     try {
       input = buildAiSessionRequest(parseTryInput(await request.json()));

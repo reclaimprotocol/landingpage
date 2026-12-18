@@ -111,4 +111,4 @@ All but `verify-pdf` require `Authorization: Bearer <token>`, an HMAC of the ses
 | `RECLAIM_BUILDER_URL` | Optional. Defaults to `https://build.reclaimprotocol.org`. |
 | `TRY_PUBLIC_URL` | Optional. Origin printed in PDF links. Defaults to `https://reclaimprotocol.org` (or localhost in development). |
 
-Each session uses the org's Builder quota. Session creation is limited to 5 per IP every 10 minutes per server instance; add Vercel Firewall rate limiting for stronger protection.
+Each session uses the org's Builder quota. Session creation is limited to 5 per visitor and 60 in total every 10 minutes, per server instance. The visitor is identified by `cloudfront-viewer-address`, which Amplify's CloudFront sets from the real connection (IPv6 grouped by /64). `X-Forwarded-For` isn't used, because its leading entries come from the visitor. Builder's plan quota caps the org overall.

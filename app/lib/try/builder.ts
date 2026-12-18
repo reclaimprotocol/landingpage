@@ -85,19 +85,51 @@ export function authorize(sessionId: string, authorization: string | null) {
 }
 
 // ─── Rate limit ──────────────────────────────────────────────────
-// Every session uses the org's quota. This per-instance limit stops casual abuse; put
-// the route behind Vercel Firewall rate limiting or BotID for anything stronger.
+// Every session uses the org's quota. These limits live in each server instance's memory:
+// they stop one visitor and cap each instance, and Builder's plan quota caps the org.
+
+/** The visitor's address as CloudFront saw the connection. Amplify's CloudFront overwrites
+ *  `cloudfront-viewer-address` (`ip:port`) with the real peer, so a visitor can't fake it.
+ *  X-Forwarded-For can't be trusted: its leading entries are whatever the visitor sent.
+ *  IPv6 visitors are grouped by /64, since one connection usually holds a whole /64.
+ *  Without the header (local development) every request shares one bucket. */
+export function clientAddress(request: Request): string {
+  const viewer = request.headers.get('cloudfront-viewer-address') ?? '';
+  const ip = viewer.includes(':') ? viewer.slice(0, viewer.lastIndexOf(':')) : '';
+  if (!ip) return 'unknown';
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map(group => group.replace(/^0+(?=.)/, '').toLowerCase()).join(':')}::/64`;
+}
+
 const CREATE_LIMIT = 5;
 const CREATE_WINDOW_MS = 10 * 60_000;
+/** All visitors together, per server instance, in one window. */
+const INSTANCE_CREATE_LIMIT = 60;
+const MAX_TRACKED_CLIENTS = 5_000;
 const recentCreates = new Map<string, number[]>();
+let instanceCreates: number[] = [];
 
 export function checkCreateRate(client: string) {
   const now = Date.now();
-  const recent = (recentCreates.get(client) ?? []).filter(time => now - time < CREATE_WINDOW_MS);
+  const live = (times: number[]) => times.filter(time => now - time < CREATE_WINDOW_MS);
+  const busy = new TryError(429, 'The demo is busy right now. Please try again in a few minutes.');
+  instanceCreates = live(instanceCreates);
+  if (instanceCreates.length >= INSTANCE_CREATE_LIMIT) throw busy;
+  const recent = live(recentCreates.get(client) ?? []);
   if (recent.length >= CREATE_LIMIT) throw new TryError(429, 'You’ve started several verifications in a short time. Please wait a few minutes and try again.');
+  if (!recentCreates.has(client) && recentCreates.size >= MAX_TRACKED_CLIENTS) {
+    // Drop only visitors whose window has passed; when the map is full of live ones,
+    // turn new visitors away rather than forgetting everyone's count.
+    for (const [key, times] of recentCreates) if (!live(times).length) recentCreates.delete(key);
+    if (recentCreates.size >= MAX_TRACKED_CLIENTS) throw busy;
+  }
   recent.push(now);
   recentCreates.set(client, recent);
-  if (recentCreates.size > 5_000) recentCreates.clear();
+  instanceCreates.push(now);
 }
 
 // ─── Sessions ────────────────────────────────────────────────────
