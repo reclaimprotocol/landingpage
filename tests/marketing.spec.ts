@@ -14,6 +14,8 @@ for (const route of routes) {
   test(`${route.path} renders, has distinct metadata, and passes accessibility checks`, async ({ page, request }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
+    // Check colors at rest: the walkthrough fades its captions in, and a mid-fade frame isn't what visitors read.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const response = await page.goto(route.path);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(route.heading);
@@ -46,20 +48,41 @@ test('hero screenshot walkthrough explains each step without recording live veri
   await page.goto('/');
   const showcase = page.getByRole('region', { name: 'Employment verification walkthrough' });
   await expect(page.locator('.enterprise-hero .verification-showcase')).toBeVisible();
-  await expect(showcase.getByRole('button', { name: 'Previous step' })).toBeDisabled();
+  // Hold the walkthrough so stepping through it by hand is deterministic.
+  await showcase.getByRole('button', { name: 'Pause' }).click();
   for (const step of ['Choose the source', 'Open a verification session.', 'Login into the source', 'Finish signing in.', 'Verify cryptographically', 'See the verified result.']) {
     await expect(showcase.getByRole('heading', { name: step, exact: true })).toBeVisible();
     const screenshot = showcase.getByRole('img');
     await expect(screenshot).toHaveJSProperty('complete', true);
     expect(await screenshot.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-    if (step !== 'See the verified result.') await showcase.getByRole('button', { name: 'Next step', exact: true }).click();
+    if (step !== 'See the verified result.') await showcase.getByRole('button', { name: 'Next', exact: true }).click();
   }
-  await showcase.getByRole('button', { name: 'Previous step' }).click();
+  await showcase.getByRole('button', { name: 'Previous', exact: true }).click();
   await expect(showcase.getByRole('heading', { name: 'Verify cryptographically' })).toBeVisible();
   await showcase.getByRole('button', { name: 'Step 6: See the verified result.' }).click();
-  await showcase.getByRole('button', { name: 'Replay showcase' }).click();
+  await showcase.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(showcase.getByRole('heading', { name: 'Choose the source' })).toBeVisible();
   expect(events).toEqual([]);
+});
+
+test('walkthrough advances to the next step on its own and pauses on hover', async ({ page }) => {
+  await page.goto('/');
+  const showcase = page.getByRole('region', { name: 'Employment verification walkthrough' });
+  // It only plays while it's on screen, which on mobile is below the hero copy.
+  await showcase.scrollIntoViewIfNeeded();
+  await expect(showcase.getByRole('heading', { name: 'Choose the source' })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(showcase.getByRole('heading', { name: 'Open a verification session.' })).toBeVisible({ timeout: 8000 });
+  await showcase.locator('.showcase-window').hover();
+  await page.waitForTimeout(6000);
+  await expect(showcase.getByRole('heading', { name: 'Open a verification session.' })).toBeVisible();
+  // Clicking the current step restarts its timer instead of letting the old one finish.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(4000);
+  await showcase.getByRole('button', { name: 'Step 2: Open a verification session.' }).click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(2500);
+  await expect(showcase.getByRole('heading', { name: 'Open a verification session.' })).toBeVisible();
 });
 
 test('result section shows the verified view', async ({ page }) => {
