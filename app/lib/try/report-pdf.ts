@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import fontkit from '@pdf-lib/fontkit';
-import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFString, PDFHexString, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB, type PDFObject } from 'pdf-lib';
+import { decodePDFRawStream, PDFArray, PDFContext, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFString, PDFHexString, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB, type PDFObject } from 'pdf-lib';
 import { detailLabel } from './input';
 import type { VerifiedResult } from './builder';
 
@@ -249,20 +249,55 @@ export async function renderReportPdf(result: VerifiedResult, options: { request
 }
 
 /** Returns the signed result attached to a letter, or null when it has none. */
+/** Limits for reading an uploaded PDF. A letter has about a dozen streams; the largest
+ *  (a font) decodes to about 250 KB, and the signed result to a few KB. */
+const MAX_UPLOAD_STREAMS = 64;
+const MAX_DECODED_STREAM_BYTES = 4 * 1024 * 1024;
+const MAX_RESULT_BYTES = 1024 * 1024;
+
+/** An uploaded PDF that would take more decoding than a letter ever needs. */
+export class PdfTooComplexError extends Error {
+  constructor() {
+    super('pdf-too-complex');
+  }
+}
+
+let decodeCapped = false;
+
+/** pdf-lib inflates object, xref and attachment streams in full, so a small upload can
+ *  expand to gigabytes. Every decoder grows its buffer through DecodeStream.ensureBuffer,
+ *  so capping that bounds them all. Rendering a letter never decodes a stream. */
+function capDecodedStreams() {
+  if (decodeCapped) return;
+  let proto: { ensureBuffer?: (requested: number) => Uint8Array } | null = Object.getPrototypeOf(decodePDFRawStream(PDFContext.create().flateStream(new Uint8Array(0))));
+  while (proto && !Object.prototype.hasOwnProperty.call(proto, 'ensureBuffer')) proto = Object.getPrototypeOf(proto);
+  const ensureBuffer = proto?.ensureBuffer;
+  if (!proto || !ensureBuffer) throw new Error('pdf-lib no longer exposes DecodeStream.ensureBuffer; update the decode cap.');
+  proto.ensureBuffer = function (this: unknown, requested: number) {
+    if (requested > MAX_DECODED_STREAM_BYTES) throw new PdfTooComplexError();
+    return ensureBuffer.call(this, requested);
+  };
+  decodeCapped = true;
+}
+
+/** Reads the signed result attached to an uploaded letter, or null when there is none.
+ *  Throws PdfTooComplexError when the PDF needs more decoding than a letter does. */
 export async function readEmbeddedResult(bytes: Uint8Array): Promise<string | null> {
+  // Each stream needs a literal `endstream`, so this bounds how many pdf-lib could decode.
+  if (Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('latin1').split('endstream').length - 1 > MAX_UPLOAD_STREAMS) throw new PdfTooComplexError();
+  capDecodedStreams();
   let doc: PDFDocument;
   try {
     doc = await PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
-  } catch {
+  } catch (error) {
+    if (error instanceof PdfTooComplexError) throw error;
     return null;
   }
   const names = doc.catalog.lookupMaybe(PDFName.of('Names'), PDFDict);
   const tree = names?.lookupMaybe(PDFName.of('EmbeddedFiles'), PDFDict);
   if (!tree) return null;
   return findAttachment(doc, tree, 0);
-}
-
-function findAttachment(doc: PDFDocument, node: PDFDict, depth: number): string | null {
+}function findAttachment(doc: PDFDocument, node: PDFDict, depth: number): string | null {
   if (depth > 8) return null;
   const entries = node.lookupMaybe(PDFName.of('Names'), PDFArray);
   for (let index = 0; entries && index + 1 < entries.size(); index += 2) {
@@ -272,7 +307,9 @@ function findAttachment(doc: PDFDocument, node: PDFDict, depth: number): string 
     const spec = entries.lookup(index + 1, PDFDict);
     const stream = spec.lookupMaybe(PDFName.of('EF'), PDFDict)?.lookup(PDFName.of('F'));
     if (!(stream instanceof PDFRawStream)) return null;
-    return new TextDecoder().decode(decodePDFRawStream(stream).decode());
+    const decoded = decodePDFRawStream(stream).decode();
+    if (decoded.length > MAX_RESULT_BYTES) throw new PdfTooComplexError();
+    return new TextDecoder().decode(decoded);
   }
   const kids = node.lookupMaybe(PDFName.of('Kids'), PDFArray);
   for (let index = 0; kids && index < kids.size(); index++) {

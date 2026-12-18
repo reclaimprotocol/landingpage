@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { buildLoginHelpPrompt, loginHelpUrl, MAX_GOAL_LENGTH, type HelpProvider } from '@/app/lib/try/input';
 import { TryIcon } from './try-icons';
 
@@ -10,13 +10,6 @@ export function LoginUrlHelp({ goal }: { goal: string }) {
   const [draft, setDraft] = useState(goal);
   const [notice, setNotice] = useState('');
   const prompt = buildLoginHelpPrompt(draft);
-
-  useEffect(() => {
-    const element = dialog.current;
-    const onClose = () => setNotice('');
-    element?.addEventListener('close', onClose);
-    return () => element?.removeEventListener('close', onClose);
-  }, []);
 
   async function copyPrompt(provider?: HelpProvider) {
     try {
@@ -29,7 +22,7 @@ export function LoginUrlHelp({ goal }: { goal: string }) {
 
   return <>
     <button type="button" className="help-button" onClick={() => { setDraft(goal); setNotice(''); dialog.current?.showModal(); goalInput.current?.focus(); }}><TryIcon name="sparkles" width="15" height="15" /> Not sure? Get help from an AI</button>
-    <dialog ref={dialog} className="help-dialog" aria-labelledby="help-title" aria-describedby="help-description" onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}>
+    <dialog ref={dialog} className="help-dialog" aria-labelledby="help-title" aria-describedby="help-description" onClose={() => setNotice('')} onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}>
       <div className="dialog-content">
         <button type="button" className="dialog-close" aria-label="Close AI help" onClick={() => dialog.current?.close()}><TryIcon name="close" /></button>
         <h2 id="help-title">Find your sign-in page</h2>

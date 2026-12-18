@@ -202,7 +202,7 @@
 @keyframes try-rotate { to { transform: rotate(360deg); } }
 @media (max-width: 800px) {
   .try-page .verification-brand span { display: none; }
-  .try-page .verification-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; padding-left: 16px; padding-right: 16px; }
+  .try-page .verification-bar { gap: 12px; padding-left: 16px; padding-right: 16px; }
   .try-page .verification-bar-actions { gap: 12px; }
 }
 @media (max-width: 720px) {
