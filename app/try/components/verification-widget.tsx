@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { detailLabel, HELPER_PROMPT_GUIDANCE, MAX_GOAL_LENGTH, MAX_GUIDANCE_LENGTH, MAX_PARAMETERS, PARAMETER_NAME_HELP, PARAMETER_NAME_PATTERN, parameterNameError, parseGoal, parseOptionalLoginUrl, parseParams, parseTryInput } from '@/app/lib/try/input';
+import { siteConfig } from '@/config/site';
 import { TryIcon } from './try-icons';
 import { ProofViewer } from './proof-viewer';
 import { IntegrationPanel } from './integration-panel';
@@ -33,6 +35,7 @@ export function VerificationWidget() {
   const [params, setParams] = useState<Parameter[]>([{ id: 1, name: '', isOptional: false }]);
   const [guidance, setGuidance] = useState('');
   const [goal, setGoal] = useState('');
+  const [started, setStarted] = useState(false);
   const [question, setQuestion] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const [state, setState] = useState<State>({ status: 'idle' });
@@ -49,7 +52,7 @@ export function VerificationWidget() {
 
   useEffect(() => {
     if (ready && state.status !== 'creating' && state.status !== 'waiting') heading.current?.focus();
-  }, [ready, question, state.status]);
+  }, [ready, started, question, state.status]);
 
   useEffect(() => {
     if (focusNewParameter.current) {
@@ -236,7 +239,26 @@ export function VerificationWidget() {
 
   return <div className="playground-layout">
     <section className="widget" aria-label="Create a verified letter">
-      {(state.status === 'idle' || state.status === 'creating') && <form onSubmit={submit} className="verification-form" noValidate>
+      {!started && state.status === 'idle' && <div className="try-intro">
+        <span className="question-count">Example · Builder AI sessions</span>
+        <h1 ref={heading} tabIndex={-1}>Prove a detail from any online account, and share it as a letter</h1>
+        <p className="intro-lede">This is a working example of an <strong>AI session</strong> on <a href={siteConfig.builderUrl} target="_blank" rel="noopener noreferrer">Reclaim Builder</a>. You say what you want to prove, then sign in to the website that holds it. An AI agent finds the details, and Reclaim Protocol creates cryptographic proofs of them. Reclaim never sees your password.</p>
+        <p className="intro-tldr"><strong>TL;DR</strong> Prove a detail from an account you sign in to, get a signed PDF letter, and let anyone check it on this site.</p>
+        <ol className="intro-steps">
+          <li><span><strong>Describe the claim.</strong> For example, an active membership, your current employer or an account balance.</span></li>
+          <li><span><strong>Sign in and let the agent work.</strong> The agent opens the right pages and picks out the details you asked for.</span></li>
+          <li><span><strong>Download a verified letter.</strong> A PDF addressed “To whom it may concern”, with the signed result attached.</span></li>
+          <li><span><strong>Send it to anyone.</strong> They upload the PDF on this site to check the signature and see the verified values.</span></li>
+        </ol>
+        <p className="intro-note">Use it to show a landlord, employer or service a fact about yourself without sending screenshots, which are easy to fake. If you build products, you can add the same flow to yours with the AI sessions API.</p>
+        <div className="intro-actions">
+          <button type="button" className="primary-button" disabled={!ready} onClick={() => { setStarted(true); window.scrollTo({ top: 0 }); }}>Create a letter <TryIcon name="arrow" /></button>
+          <Link className="secondary-button" href="/try/verify"><TryIcon name="upload" /> Verify a letter</Link>
+        </div>
+        <p className="intro-more">AI sessions are one way to use Reclaim. There are more: providers for popular websites, zkFetch for proving data your own server fetches, and ready-made solutions for <Link href="/solutions/hiring">hiring checks</Link>, <Link href="/solutions/student-discounts">student discounts</Link>, <Link href="/solutions/government">government services</Link> and <Link href="/status-match">status match</Link>. <a href={siteConfig.docsUrl} target="_blank" rel="noopener noreferrer">Read the docs</a> or <a href={siteConfig.builderUrl} target="_blank" rel="noopener noreferrer">open Builder</a>.</p>
+      </div>}
+
+      {started && (state.status === 'idle' || state.status === 'creating') && <form onSubmit={submit} className="verification-form" noValidate>
         <div className="form-heading"><span className="question-count">Step {question + 1} of {STEP_COUNT}</span><h1 ref={heading} tabIndex={-1}>{titles[question]}</h1>{descriptions[question] && <p>{descriptions[question]}</p>}</div>
         <fieldset disabled={!ready || state.status === 'creating'}>
           {question === 0 && <div className="question-body field-group">
@@ -293,7 +315,7 @@ export function VerificationWidget() {
         </fieldset>
         {error && <div className="error-message" role="alert">{error}</div>}
         <div className="question-navigation">
-          {question > 0 && <button type="button" className="back-button" disabled={state.status === 'creating'} onClick={() => editQuestion(question - 1)}>← Back</button>}
+          <button type="button" className="back-button" disabled={state.status === 'creating'} onClick={() => question > 0 ? editQuestion(question - 1) : setStarted(false)}>← Back</button>
           {question === 1 && <button type="button" className="secondary-button skip-button" disabled={!ready} onClick={skipWebsite}>Skip</button>}
           {question < REVIEW_STEP && <button type="submit" className="primary-button" disabled={!ready}>Continue <TryIcon name="arrow" /></button>}
         </div>
