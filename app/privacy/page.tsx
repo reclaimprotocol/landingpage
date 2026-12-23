@@ -62,7 +62,7 @@ function Footer() {
             <ul>
               <li><Link href="/employment">Employment &amp; income</Link></li>
               <li><Link href="/education">Education enrollment</Link></li>
-              <li><a href="mailto:admin@reclaimprotocol.org?subject=Verification%20request">Something else →</a></li>
+              <li><a href={siteConfig.bookingUrl} target="_blank" rel="noopener noreferrer">Something else →</a></li>
             </ul>
           </div>
           <div>
@@ -80,7 +80,7 @@ function Footer() {
               <li><a href="https://trust.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Trust center</a></li>
               <li><a href="mailto:admin@reclaimprotocol.org?subject=Compliance%20certificates">SOC 2 · ISO · GDPR</a></li>
               <li><Link href="/#trust">Security audits</Link></li>
-              <li><a href={siteConfig.bookingUrl}>Talk to founder</a></li>
+              <li><a href={siteConfig.bookingUrl} target="_blank" rel="noopener noreferrer">Talk to founder</a></li>
             </ul>
           </div>
         </div>

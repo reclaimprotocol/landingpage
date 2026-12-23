@@ -6,8 +6,8 @@ export const siteConfig = {
   // Installs the Reclaim MCP server in a coding agent; every agent-instructions link uses it.
   agentInstallUrl: 'https://build.reclaimprotocol.org/docs/agent-installation.md',
   trustUrl: 'https://trust.reclaimprotocol.org',
-  // Emails support, cc Harsha; every "talk to us" CTA uses it.
-  bookingUrl: 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org',
+  // The founder's Calendly; every "talk to us" CTA uses it.
+  bookingUrl: 'https://calendly.com/harsha-reclaimprotocol/30min',
   recruitersSignupUrl: 'https://forms.gle/EjBZpPz5v6fKBFKU6',
   docsUrl: 'https://docs.reclaimprotocol.org',
   blogUrl: 'https://blog.reclaimprotocol.org',

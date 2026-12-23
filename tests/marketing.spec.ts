@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+const BOOKING = 'https://calendly.com/harsha-reclaimprotocol/30min';
+// Booking links point at the founder's Calendly, with campaign and vertical params appended.
+const bookingUrl = (href: string | null) => {
+  const url = new URL(href!);
+  expect(`${url.origin}${url.pathname}`).toBe(BOOKING);
+  return url;
+};
+
 const routes = [
   { path: '/', heading: 'Verify your users’ claims.Directly from the source.', social: 'home' },
   { path: '/solutions/research', heading: 'Verify that participants actually qualify.', social: 'research' },
@@ -106,8 +114,11 @@ test('promotions campaign survives navigation and booking without private query 
   await page.getByRole('contentinfo').getByRole('link', { name: 'Promotions', exact: true }).click();
   await expect(page).toHaveURL(/\/solutions\/promotions\?.*utm_campaign=retail-Q4/);
   const cta = page.getByRole('link', { name: 'Test one purchase-verification flow' }).first();
-  // Contact links are mailto: and carry no campaign params; the handoff event keeps the campaign.
-  await expect(cta).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
+  await expect(cta).toHaveAttribute('href', /utm_content=variant-a.promotions/);
+  const url = bookingUrl(await cta.getAttribute('href'));
+  expect(url.searchParams.get('vertical')).toBe('promotions');
+  expect(url.searchParams.get('utm_source')).toBe('outreach');
+  expect(url.toString()).not.toContain('private');
   await page.evaluate(() => document.addEventListener('click', event => event.preventDefault()));
   await cta.click();
   expect(events.some(event => event.event === 'booking_handoff' && event.vertical === 'promotions' && event.utm_campaign === 'retail-Q4')).toBe(true);
@@ -155,7 +166,7 @@ test('solutions follow the requested order and the gap section follows how it wo
   const destinations = ['/solutions/government', '/solutions/hiring', '/recruiters', '/status-match', '/solutions/student-discounts'];
   const links = page.locator('.use-case-card .text-link');
   for (const [i, path] of destinations.entries()) expect(new URL((await links.nth(i).getAttribute('href'))!, 'https://reclaimprotocol.org').pathname).toBe(path);
-  expect(await links.last().getAttribute('href')).toBe('mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
+  bookingUrl(await links.last().getAttribute('href'));
 });
 
 test('government video is below the fold and student teaser keeps the partnership unnamed', async ({ page }) => {
@@ -172,7 +183,7 @@ test('government video is below the fold and student teaser keeps the partnershi
   await expect(page.locator('main')).toContainText('Details announcing soon.');
   await expect(page.locator('main img, main iframe, main form')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(/SheerID/i);
-  await expect(page.locator('main').getByRole('link', { name: 'Talk to us' })).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
+  bookingUrl(await page.locator('main').getByRole('link', { name: 'Talk to us' }).getAttribute('href'));
 });
 
 test('new landing pages record their own page identity and campaign on contact', async ({ page }) => {
@@ -180,8 +191,8 @@ test('new landing pages record their own page identity and campaign on contact',
   for (const vertical of ['government', 'hiring', 'student-discounts']) {
     await page.goto(`/solutions/${vertical}?utm_source=solutions&utm_campaign=launch&email=private@example.com`);
     const cta = page.locator('main').getByRole('link', { name: 'Talk to us', exact: true }).first();
-    // The email link carries no params; the handoff event keeps page, vertical and campaign.
-    await expect(cta).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
+    await expect(cta).toHaveAttribute('href', /utm_campaign=launch/);
+    expect(bookingUrl(await cta.getAttribute('href')).searchParams.get('vertical')).toBe(vertical);
     await page.evaluate(() => document.addEventListener('click', event => event.preventDefault()));
     await cta.click();
     const events = await page.evaluate(() => window.dataLayer);
@@ -205,13 +216,16 @@ test('contact link and page content work without JavaScript', async ({ browser, 
   const page = await context.newPage();
   await page.goto(`${baseURL}/solutions/promotions`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verify the purchase behind the claim.');
-  await expect(page.getByRole('link', { name: 'Test one purchase-verification flow' }).first()).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
+  const url = bookingUrl(await page.getByRole('link', { name: 'Test one purchase-verification flow' }).first().getAttribute('href'));
+  expect(url.searchParams.get('vertical')).toBe('promotions');
   await context.close();
 });
 
-test('enterprise pricing emails support without campaign params', async ({ page }) => {
+test('enterprise pricing opens the founder calendar with the campaign', async ({ page }) => {
   await page.goto('/?utm_source=outreach&utm_campaign=q4#pricing');
-  await expect(page.locator('#pricing').getByRole('link', { name: 'Speak to founder →' })).toHaveAttribute('href', 'mailto:support@reclaimprotocol.org?cc=harsha@reclaimprotocol.org');
+  const cta = page.locator('#pricing').getByRole('link', { name: 'Speak to founder →' });
+  await expect(cta).toHaveAttribute('href', /utm_campaign=q4/);
+  bookingUrl(await cta.getAttribute('href'));
 });
 
 test('Integrate now opens Builder', async ({ page }) => {
@@ -235,7 +249,9 @@ test.describe('mobile menu', () => {
     await page.keyboard.press('Escape');
     await expect(menu).not.toHaveAttribute('open', '');
     await menu.locator('summary').click();
-    await page.mouse.click(200, 600);
+    // Tap just below the open panel: a point inside it would follow one of its links.
+    const panel = (await menu.locator('nav').boundingBox())!;
+    await page.mouse.click(panel.x + panel.width / 2, panel.y + panel.height + 20);
     await expect(menu).not.toHaveAttribute('open', '');
   });
 });
