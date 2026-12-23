@@ -57,7 +57,7 @@ function Hero() {
             <b style={{ color: 'var(--ink)' }}>The only way to be sure is to verify directly with the airline.</b>
           </p>
           <div className="hero-actions">
-            <a href={siteConfig.bookingUrl} className="btn btn-primary">Talk to founder →</a>
+            <a href={siteConfig.bookingUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">Talk to founder →</a>
             <a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-ghost">Integrate now →</a>
           </div>
           <div className="hero-meta">
@@ -262,7 +262,7 @@ function FinalCTA() {
             </div>
           </div>
           <div className="cta-side">
-            <a href={siteConfig.bookingUrl} className="btn btn-white">Talk to founder →</a>
+            <a href={siteConfig.bookingUrl} target="_blank" rel="noopener noreferrer" className="btn btn-white">Talk to founder →</a>
             <a href="https://build.reclaimprotocol.org" target="_blank" rel="noopener noreferrer" className="btn btn-outline-w">Integrate now →</a>
             <a href="mailto:admin@reclaimprotocol.org?subject=Pilot%20request" className="cta-side-link mono">admin@reclaimprotocol.org ↗</a>
           </div>
@@ -301,7 +301,7 @@ function Footer() {
               <li><Link href="/employment">Employment &amp; income</Link></li>
               <li><Link href="/education">Education enrollment</Link></li>
               <li><Link href="/status-match">Loyalty &amp; status match</Link></li>
-              <li><a href="mailto:admin@reclaimprotocol.org?subject=Verification%20request">Something else →</a></li>
+              <li><a href={siteConfig.bookingUrl} target="_blank" rel="noopener noreferrer">Something else →</a></li>
             </ul>
           </div>
           <div>
@@ -319,7 +319,7 @@ function Footer() {
               <li><a href="https://trust.reclaimprotocol.org" target="_blank" rel="noopener noreferrer">Trust center</a></li>
               <li><a href="mailto:admin@reclaimprotocol.org?subject=Compliance%20certificates">SOC 2 · ISO · GDPR</a></li>
               <li><Link href="/#trust">Security audits</Link></li>
-              <li><a href={siteConfig.bookingUrl}>Talk to founder</a></li>
+              <li><a href={siteConfig.bookingUrl} target="_blank" rel="noopener noreferrer">Talk to founder</a></li>
             </ul>
           </div>
         </div>
