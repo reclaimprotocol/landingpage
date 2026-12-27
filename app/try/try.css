@@ -241,3 +241,4 @@
 .try-page .intro-actions .primary-button { color: #fff; }
 .try-page .intro-more { margin: 28px 0 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 13px; line-height: 1.7; }
 @media (max-width: 520px) { .try-page .intro-actions { grid-template-columns: 1fr; } }
+.try-page .captcha { min-height: 65px; margin: 24px 0 16px; }

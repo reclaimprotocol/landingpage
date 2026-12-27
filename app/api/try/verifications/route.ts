@@ -1,5 +1,6 @@
 import { buildAiSessionRequest, parseTryInput } from '@/app/lib/try/input';
 import { checkCreateRate, clientAddress, createAiSession, issueToken, jsonError, TryError } from '@/app/lib/try/builder';
+import { assertHuman } from '@/app/lib/try/captcha';
 import { checkPublicHost } from '@/app/lib/try/public-host';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
     } catch (error) {
       throw new TryError(400, error instanceof Error ? error.message : 'Check your answers and try again.');
     }
+    await assertHuman(request);
     checkCreateRate(client);
     // The visitor signs in there and Reclaim's verification browser opens it, so it must be
     // a site on the public internet, not a name that points at an internal address.
