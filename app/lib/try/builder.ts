@@ -91,7 +91,7 @@ export function authorize(sessionId: string, authorization: string | null) {
 // Every session uses the org's quota. These limits live in each server instance's memory:
 // they stop one visitor quickly. The org-wide cap below is counted by Builder.
 
-/** The visitor's address as CloudFront saw the connection. Amplify's CloudFront overwrites
+/** The visitor's address as CloudFront saw the connection. sst.config.ts overwrites
  *  `cloudfront-viewer-address` (`ip:port`) with the real peer, so a visitor can't fake it.
  *  X-Forwarded-For can't be trusted: its leading entries are whatever the visitor sent.
  *  IPv6 visitors are grouped by /64, since one connection usually holds a whole /64.

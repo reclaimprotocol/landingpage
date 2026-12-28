@@ -1,15 +1,23 @@
-name: Deploy Lambda test site
+name: Deploy to Lambda
 
-# Manual only. Production still deploys from master through Amplify.
+# Every push to master deploys reclaimprotocol.org. Start it by hand to deploy the test site.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
+    inputs:
+      stage:
+        description: Which site to deploy
+        type: choice
+        options: [test, production]
+        default: test
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: deploy-lambda-test
+  group: deploy-lambda-${{ inputs.stage || 'production' }}
   cancel-in-progress: false
 
 jobs:
@@ -17,6 +25,8 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      STAGE: ${{ inputs.stage || 'production' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -30,4 +40,19 @@ jobs:
         with:
           role-to-assume: ${{ vars.LAMBDA_DEPLOY_ROLE_ARN }}
           aws-region: ap-south-1
-      - run: npx sst deploy --stage test
+      - run: npx sst deploy --stage "$STAGE"
+      - name: Check the deployed site
+        run: |
+          case "$STAGE" in
+            production) site=https://reclaimprotocol.org ;;
+            *) site=https://landing-test.reclaimprotocol.org ;;
+          esac
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "$site/"
+          curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$site/try"
+          # A made-up session must be refused with 401. A 500 means the Reclaim client didn't load.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "$site/api/try/verifications/00000000-0000-4000-8000-000000000000")
+          test "$code" = 401
+          if [ "$STAGE" = production ]; then
+            www=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' 'https://www.reclaimprotocol.org/try?a=1')
+            test "$www" = '301 https://reclaimprotocol.org/try?a=1'
+          fi
