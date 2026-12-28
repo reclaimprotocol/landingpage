@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { detailLabel, HELPER_PROMPT_GUIDANCE, MAX_GOAL_LENGTH, MAX_GUIDANCE_LENGTH, MAX_PARAMETERS, PARAMETER_NAME_HELP, PARAMETER_NAME_PATTERN, parameterNameError, parseGoal, parseOptionalLoginUrl, parseParams, parseTryInput } from '@/app/lib/try/input';
 import { siteConfig } from '@/config/site';
+import { Captcha } from './captcha';
 import { TryIcon } from './try-icons';
 import { ProofViewer } from './proof-viewer';
 import { IntegrationPanel } from './integration-panel';
@@ -28,7 +29,7 @@ const STEP_COUNT = REVIEW_STEP + 1;
 
 const subscribeNever = () => () => {};
 
-export function VerificationWidget() {
+export function VerificationWidget({ captchaSiteKey }: { captchaSiteKey?: string }) {
   // The form stays disabled until hydration (false on the server, true in the browser), so no answer is lost to a reload.
   const ready = useSyncExternalStore(subscribeNever, () => true, () => false);
   const [loginUrl, setLoginUrl] = useState('');
@@ -46,6 +47,9 @@ export function VerificationWidget() {
   const active = useRef<Session | null>(null);
   const generation = useRef(0);
   const submitting = useRef(false);
+  const captchaToken = useRef('');
+  // Counts the tries: each needs a new captcha token.
+  const [tries, setTries] = useState(0);
   const lastParameter = useRef<HTMLInputElement | null>(null);
   const focusNewParameter = useRef(false);
   const waiting = state.status === 'waiting' ? state.session : null;
@@ -148,12 +152,16 @@ export function VerificationWidget() {
       setError(validationError instanceof Error ? validationError.message : 'Check the form and try again.');
       return;
     }
+    if (captchaSiteKey && !captchaToken.current) {
+      setError('Wait for the security check to finish, then try again.');
+      return;
+    }
     submitting.current = true;
     const attempt = ++generation.current;
     setState({ status: 'creating' });
     try {
       const response = await fetch('/api/try/verifications', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(captchaSiteKey ? { 'X-Captcha-Response': captchaToken.current } : {}) },
         body: JSON.stringify(answers), signal: AbortSignal.timeout(90_000),
       });
       const result = await response.json();
@@ -172,6 +180,7 @@ export function VerificationWidget() {
       setState({ status: 'idle' });
       setError(startError instanceof Error && startError.name !== 'TimeoutError' ? startError.message : 'The request timed out. Please try again.');
     } finally {
+      setTries(count => count + 1);
       if (attempt === generation.current) submitting.current = false;
     }
   }
@@ -309,6 +318,7 @@ export function VerificationWidget() {
               <div><dt>Details</dt><dd>{params.map(param => `${param.name} (${param.isOptional ? 'optional' : 'required'})`).join(', ')}</dd><button type="button" onClick={() => editQuestion(2)} aria-label="Edit details">Edit</button></div>
               <div><dt>Instructions for the agent</dt><dd className="review-guidance">{guidance.trim() || 'None'}</dd><button type="button" onClick={() => editQuestion(3)} aria-label="Edit agent instructions">Edit</button></div>
             </dl>
+            {captchaSiteKey && <Captcha key={tries} siteKey={captchaSiteKey} onToken={token => { captchaToken.current = token; }} onError={setError} />}
             <button type="submit" className="primary-button start-button" disabled={!ready || state.status === 'creating'}>{state.status === 'creating' ? <><span className="spinner small" /> Starting verification…</> : <>Start verification <TryIcon name="arrow" /></>}</button>
             <details className="developer-tools integration-teaser"><summary>Integrating on a website?</summary><IntegrationPanel answers={answers} /></details>
           </>}

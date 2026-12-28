@@ -107,11 +107,14 @@ All but `verify-pdf` require `Authorization: Bearer <token>`, an HMAC of the ses
 | --- | --- |
 | `RECLAIM_ORG_SECRET` | Required. Builder org API key (`rorg_…`) for the org that runs demo sessions. |
 | `TRY_TOKEN_SECRET` | Optional. Key for the browser tokens. Defaults to a value derived from the org secret. |
+| `TRY_TURNSTILE_SITE_KEY`, `TRY_TURNSTILE_SECRET_KEY` | Optional. Cloudflare Turnstile keys. With both set, starting a session needs a passed check. The widget must allow this site's hostnames. Read at build time, so redeploy after a change. |
 | `TRY_SESSION_LIMIT` | Optional. Sessions the whole deployment may start per 10 minutes. Default 30. |
 | `RECLAIM_ORG_ETH_PRIVATE_KEY` | Only if the org turns on result encryption. |
 | `RECLAIM_BUILDER_URL` | Optional. Defaults to `https://build.reclaimprotocol.org`. |
 | `TRY_PUBLIC_URL` | Optional. Origin printed in PDF links. Defaults to `https://reclaimprotocol.org` (or localhost in development). |
 
 **Sign-in page.** Only `https://` on a public domain name passes, in the form and the API. Before creating a session, the API resolves the name and refuses it unless every address is public, so names like `localtest.me` (→ 127.0.0.1) are refused. Protection against DNS rebinding belongs to the component that fetches the page, Reclaim's verification browser.
+
+**Limits.** With the Turnstile keys set, the API first checks the visitor's token and refuses scripts. If Cloudflare can't answer, the request goes on and the limits below still hold.
 
 Each session uses the org's Builder quota. Before each new session, the route asks Builder how many sessions the org started in the last 10 minutes (`GET /orgs/{orgId}/verification-funnel`, live and allowed for the org key). At `TRY_SESSION_LIMIT` (default 30) it refuses, across every server instance. This counts all of the org's sessions, so the demo needs its own org. The check can't be atomic, so each new session counts again up to and including itself, and cancels itself if it's past the limit. Builder doesn't charge sessions that end before sign-in, so only the first `TRY_SESSION_LIMIT` in a window can be used. If Builder can't answer, no session starts, or the new one is cancelled. Each server instance also allows 5 per visitor every 10 minutes. The visitor is identified by `cloudfront-viewer-address`, which Amplify's CloudFront sets from the real connection (IPv6 grouped by /64). `X-Forwarded-For` isn't used, because its leading entries come from the visitor. Builder's plan quota caps the org overall.
