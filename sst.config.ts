@@ -17,19 +17,18 @@ if (event.request.headers.host.value === "www.reclaimprotocol.org") {
 }`;
 
 export default $config({
-  app(input) {
+  app() {
     return {
       name: 'reclaim-landing',
       home: 'aws',
-      removal: input?.stage === 'production' ? 'retain' : 'remove',
-      protect: input?.stage === 'production',
+      removal: 'retain',
+      protect: true,
       providers: { aws: { region: 'ap-south-1' } },
     };
   },
   async run() {
-    if ($app.stage !== 'test' && $app.stage !== 'production') throw new Error(`Unknown stage "${$app.stage}". Use test or production.`);
-    const production = $app.stage === 'production';
-    const host = production ? 'reclaimprotocol.org' : 'landing-test.reclaimprotocol.org';
+    if ($app.stage !== 'production') throw new Error(`Unknown stage "${$app.stage}". Use --stage production.`);
+    const host = 'reclaimprotocol.org';
 
     const orgSecret = new sst.Secret('RECLAIM_ORG_SECRET');
     const turnstileSiteKey = new sst.Secret('TRY_TURNSTILE_SITE_KEY');
@@ -37,7 +36,7 @@ export default $config({
 
     const usEast1 = new aws.Provider('UsEast1', { region: 'us-east-1' });
     const certificate = aws.acm.getCertificateOutput(
-      { domain: production ? host : '*.reclaimprotocol.org', statuses: ['ISSUED'], mostRecent: true },
+      { domain: host, statuses: ['ISSUED'], mostRecent: true },
       { provider: usEast1 },
     );
 
@@ -45,10 +44,10 @@ export default $config({
       openNextVersion: '4.3.1',
       domain: {
         name: host,
-        aliases: production ? [`www.${host}`] : [],
-        // The production records existed before SST managed them.
-        dns: sst.aws.dns({ override: production }),
-        // Issued outside SST. Production's covers the main domain and www.
+        aliases: [`www.${host}`],
+        // The records existed before SST managed them.
+        dns: sst.aws.dns({ override: true }),
+        // Issued outside SST. Covers the main domain and www.
         cert: certificate.arn,
       },
       server: { memory: '1024 MB', timeout: '30 seconds' },
@@ -65,14 +64,10 @@ export default $config({
         // The /try rate limit reads this header. Always overwrite it, so a visitor can't fake it.
         viewerRequest: {
           injection: [
-            ...(production ? [redirectWww] : []),
+            redirectWww,
             'event.request.headers["cloudfront-viewer-address"] = { value: event.viewer.ip + ":0" };',
           ].join('\n'),
         },
-        // Keep the test copy out of search results.
-        ...(production
-          ? {}
-          : { viewerResponse: { injection: 'event.response.headers["x-robots-tag"] = { value: "noindex, nofollow" };' } }),
       },
     });
     return { url: site.url };
