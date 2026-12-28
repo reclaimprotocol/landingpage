@@ -1,0 +1,45 @@
+name: Deploy to Lambda
+
+# Every push to master deploys reclaimprotocol.org. It can also be started by hand.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-lambda-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.LAMBDA_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - run: npx sst deploy --stage production
+      - name: Check the deployed site
+        run: |
+          site=https://reclaimprotocol.org
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "$site/"
+          curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$site/try"
+          # A made-up session must be refused with 401. A 500 means the Reclaim client didn't load.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "$site/api/try/verifications/00000000-0000-4000-8000-000000000000")
+          test "$code" = 401
+          www=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' 'https://www.reclaimprotocol.org/try?a=1')
+          test "$www" = '301 https://reclaimprotocol.org/try?a=1'
