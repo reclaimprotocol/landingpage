@@ -19,6 +19,16 @@ export const siteConfig = {
   termsUrl: 'https://reclaimprotocol.notion.site/Terms-of-Service-Reclaim-Protocol-13c275b816cb80b1a5ade76c6f2532dd',
 };
 
+// The same Google Analytics property and PostHog project as Builder, so a visit can be followed from
+// this site to sign-up. Both IDs are public: Builder sends them to every browser.
+export const analyticsConfig = {
+  host: 'reclaimprotocol.org',
+  gaMeasurementId: 'G-3WSEC2XM9J',
+  posthogToken: 'phc_qMCTNqXJ3do7ULxnNCNFunKALF8KfupeZisLtSo4Tnxe',
+  posthogApiHost: 'https://us.i.posthog.com',
+  posthogUiHost: 'https://us.posthog.com',
+};
+
 export const solutionLinks = [
   { label: 'Govt Services', href: '/solutions/government', vertical: 'government' },
   { label: 'Hiring BGV', href: '/solutions/hiring', vertical: 'hiring' },
