@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono } from "next/font/google";
+import Analytics from "./components/analytics";
 import "./globals.css";
 
 const ibmPlexMono = IBM_Plex_Mono({
@@ -27,6 +28,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={ibmPlexMono.variable}>
         {children}
+        <Analytics />
       </body>
     </html>
   );

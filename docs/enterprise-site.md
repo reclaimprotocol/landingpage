@@ -38,9 +38,13 @@ Validated against the local production build: all 32 desktop and mobile browser 
 
 ## Measurement
 
-No analytics vendor, tag-manager installation, or analytics environment configuration was present in this checkout. A typed adapter is ready for the existing deployment's collector, but **there is no newly configured remote analytics destination**.
+`app/lib/analytics.ts` loads Google Analytics and PostHog, with the same Google Analytics property and PostHog project as Builder. Both keep their visitor ID in a cookie on `.reclaimprotocol.org`, so one visitor can be followed from this site to sign-up in Builder. The public IDs are in `analyticsConfig` (`config/site.ts`). They load only on `reclaimprotocol.org`, so local and preview builds send nothing.
 
-Events are sent to `window.reclaimAnalytics.track(event, properties)` when installed, otherwise to an existing `window.dataLayer`. They also dispatch the browser event `reclaim:analytics` for integration and inspection. The adapter does not create a tracking vendor, cookie, endpoint, or unbounded event queue.
+- Before either tool loads, query parameters other than the campaign tokens below, `vertical`, and ad click IDs (such as `gclid` and `fbclid`) are removed from the address, because both tools record it.
+- Google Analytics is off on `/try`: it records link URLs and form interactions by itself, and `/try` shows claims and links to account pages.
+- PostHog records page views, page leaves and the events below. Autocapture, heatmaps and session replay are off. It honors Do Not Track.
+
+`track()` sends events to `window.reclaimAnalytics`, which `analytics.ts` installs, otherwise to an existing `window.dataLayer`. It also dispatches the browser event `reclaim:analytics` for inspection.
 
 | Event | Trigger |
 | --- | --- |
@@ -50,7 +54,7 @@ Events are sent to `window.reclaimAnalytics.track(event, properties)` when insta
 | `illustration_started` | Leaving the request stage of the local sample |
 | `illustration_completed` | Opening the local illustrative result |
 
-Properties are restricted to `page`, `vertical`, `placement`, and validated `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_id`. Campaign values must be non-personal tokens, 1–100 characters, containing only letters, digits, underscores, dots, and hyphens. `utm_term`, arbitrary URL parameters, referrer URLs, claims, account details, proof IDs, and verification results are never collected. Session storage preserves campaign tokens during navigation. Unavailable storage or a failed collector never prevents navigation.
+Properties are restricted to `page`, `vertical`, `placement`, and validated `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_id`. Campaign values must be non-personal tokens, 1–100 characters, containing only letters, digits, underscores, dots, and hyphens. The events never carry `utm_term`, arbitrary URL parameters, referrer URLs, claims, account details, proof IDs, or verification results. Session storage preserves campaign tokens during navigation. Unavailable storage or a failed collector never prevents navigation.
 
 Government, hiring, and student-discount landing pages record their own page identity and carry their vertical context through booking links. Browser accessibility checks audit the page, excluding the third-party YouTube player; the embed’s title and destination are checked separately.
 
@@ -75,11 +79,10 @@ The external demo has no documented cross-origin lifecycle callback to this site
 
 ## Remaining decisions
 
-1. Which existing analytics destination should receive the prepared event adapter?
-2. What received-email sources and fields, if any, are approved for production claims?
-3. What exact NIST standard and evidence were intended by “NIST 500”?
-4. Which customer references are approved for these specific verticals?
-5. Is the requested Hiring BGV destination available?
+1. What received-email sources and fields, if any, are approved for production claims?
+2. What exact NIST standard and evidence were intended by “NIST 500”?
+3. Which customer references are approved for these specific verticals?
+4. Is the requested Hiring BGV destination available?
 
 Nothing has been deployed to production.
 
